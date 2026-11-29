@@ -34,7 +34,7 @@
 ## Read this first
 
 > [!CAUTION]
-> **FieldImager is a Home Lab project: a Do It Yourself (DIY) forensic acquisition imager built for learning and experimentation.**
+> **FieldImager is a Home Lab project: a Do It Yourself (DIY) forensic acquisition imager, built in hours as a test of AI-assisted engineering, for learning and experimentation.**
 >
 > - It is **experimental** and **not forensic-grade**. It has not been validated, certified or tested by any laboratory or standards body.
 > - It is **not a hardware write blocker**. Protection of the source media is done in software, by the Linux kernel and operating system controls, plus continuous auditing.
@@ -52,6 +52,8 @@ The same notice appears on the boot screen and in the footer of every session re
 FieldImager turns a **Raspberry Pi 5** and a **10.1" touch display** into a small, self-contained disk imaging appliance. It boots straight into a full-screen touch interface (no desktop, no keyboard), walks the operator through one acquisition at a time, and refuses to continue whenever something is not right.
 
 It started as a home lab question: *how far can you get with a Raspberry Pi, the Linux block layer and a strict, auditable design?* The answer is this repository: a fail-closed state machine running as a small root daemon, an unprivileged touch UI, a signed software baseline checked at every boot, and a tamper-evident audit log for every session. The whole thing is written against a [Software Design Document](docs/SDD.md), and every requirement in it is traced to the tests that cover it.
+
+It is also an **AI capability test**. FieldImager began as a simple test case, built in a matter of hours, to see whether an AI coding assistant could take a written spec all the way to a viable forensic acquisition tool running on real hardware. That origin is one more reason to treat it as an experiment and not as a validated tool.
 
 | | |
 |---|---|
