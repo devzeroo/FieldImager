@@ -1,0 +1,19 @@
+[scenario]
+name = "Not calibrated"
+description = "First boot without device.json: sign in (PIN 1234) and calibrate both ports."
+calibrated = false
+admin_pin = "1234"
+
+[[device]]
+id = "stick1"
+name = "Calibration stick A"
+model = "Generic USB stick"
+serial = "CAL-A"
+size = 8004304896
+
+[[device]]
+id = "stick2"
+name = "Calibration stick B"
+model = "Generic USB stick"
+serial = "CAL-B"
+size = 8004304896

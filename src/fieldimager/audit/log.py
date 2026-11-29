@@ -138,6 +138,32 @@ class AuditLog:
             raise
         return log
 
+    @classmethod
+    def resume(cls, path: Path, clock: Clock, *, fsync_interval_s: float = 1.0) -> AuditLog:
+        """Reopen the log of a session the daemon did not close (SDD 8.3 R-4).
+
+        The existing chain is verified first; a log with any integrity error,
+        a torn last line or that is already closed is never appended to.
+        """
+        from fieldimager.audit.verify import verify_log  # circular at import time
+
+        path = Path(path)
+        report = verify_log(path)
+        if not report.valid:
+            raise AuditError(f"cannot resume {path}: {report.errors[0]}")
+        if report.closed:
+            raise AuditError(f"cannot resume {path}: the session is already closed")
+        if report.session is None or report.final_hash is None:  # pragma: no cover
+            raise AuditError(f"cannot resume {path}: empty log")
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CLOEXEC)
+        except OSError as exc:
+            raise AuditError(f"cannot reopen audit log {path}: {exc.strerror}") from None
+        log = cls(fd, path, report.session, clock, fsync_interval_s)
+        log._seq = report.events
+        log._prev = report.final_hash
+        return log
+
     # -- properties ---------------------------------------------------------
 
     @property

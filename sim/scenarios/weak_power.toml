@@ -1,0 +1,25 @@
+[scenario]
+name = "Weak power, hot, dev build"
+description = "Warnings only: 3 A supply, 72 °C without a fan, development build."
+integrity = "DEV"
+supply = "3 A"
+temp_c = 72.0
+fan = false
+time_scale = 400.0
+
+[[device]]
+id = "t7"
+name = "Samsung T7 500 GB"
+model = "Samsung Portable SSD T7"
+serial = "S6WXNS0T123456A"
+size = 500107862016
+partitions = [{ name = "sda1", fs = "ntfs", label = "Data", size = 500106813440 }]
+
+[[device]]
+id = "passport"
+name = "WD My Passport 2 TB"
+model = "WD My Passport"
+serial = "WX12A3456789"
+size = 2000398934016
+free = 1820000000000
+partitions = [{ name = "sdb1", fs = "exfat", label = "TargetMedia", size = 2000397885440 }]

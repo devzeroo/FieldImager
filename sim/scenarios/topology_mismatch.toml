@@ -1,0 +1,5 @@
+[scenario]
+name = "Topology mismatch"
+description = "A calibrated port is missing: screen X3."
+topology = "mismatch"
+admin_pin = "1234"
