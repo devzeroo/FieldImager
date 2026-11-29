@@ -108,6 +108,11 @@ CATALOG: dict[str, tuple[str, ...]] = {
         "ADMIN_LOGOUT",
         "PORTS_CALIBRATED",
         "CONFIG_CHANGED",
+        "CLOCK_SET",
+        "WIFI_RADIO",
+        "WIFI_CONNECTED",
+        "UPDATE_CHECKED",
+        "UPDATE_STARTED",
     ),
     "Report": (
         "REPORT_GENERATED",

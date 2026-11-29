@@ -1,6 +1,6 @@
 # FieldImager — Software Design Document (SDD)
 
-> **Version:** 1.0.0-draft.7
+> **Version:** 1.0.0-draft.8
 > **Status:** draft for review (supersedes "Portable Imager" v0.1.5)
 > **Approach:** Spec-Driven Development
 > **Target platform:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS 64-bit (Debian 13 "trixie", the desktop image already installed, run in kiosk mode) + RTK CX101 10.1" 1920×1200 touch display in landscape (HDMI)
@@ -159,7 +159,7 @@ External panel:
 └──────────────────────────────────────────────────┘
 ```
 
-SOURCE is on the **left** and TARGET on the **right** of the panel. The UI mirrors this layout (§9.1).
+The UI always draws SOURCE on the left and TARGET on the right (§9.1). Calibration, not the drawing, decides which physical connector is which. The reference Pi has no front panel: SOURCE and TARGET are its two blue USB 3 ports, and the TARGET port is marked with a colored sticker or paint, so the on-screen text names the ports by role and never by side.
 
 ### 5.1.1 Reference Pi inventory (2026-11-28, read-only survey)
 
@@ -429,7 +429,7 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 | X2 | Untrusted software | `UNTRUSTED` | Reason (signature, mismatching file, seal), diagnostic details, reinstall instruction | — |
 | X3 | Ports not recognized | `TOPOLOGY_MISMATCH`, `NOT_CALIBRATED` | Expected vs found mapping, instruction to call the administrator | "Sign in as administrator" |
 | X4 | Acquisition stopped | `ACQUISITION_ERROR`, `ABORTED` | Cause, progress reached, partial files, log preserved | "Eject target", "New session" |
-| A1 | Administration | `ADMIN` | Port calibration (3-step wizard), diagnostics, export internal log, language, shut down | per step |
+| A1 | Administration | `ADMIN` | Port calibration (3-step wizard), software update (FR-026), Wi-Fi (FR-025), diagnostics, export internal log, language, shut down | per step |
 
 Screen notes (M1):
 
@@ -490,6 +490,10 @@ Screen notes (M1):
 | `admin_login` | `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH` | `{"pin":"..."}`; 5 failures → 5 min lockout |
 | `calibrate_begin` / `calibrate_capture` / `calibrate_save` / `calibrate_cancel` | `ADMIN` | Calibration wizard (§11, FR-001A) |
 | `export_internal_logs` | `ADMIN` with TARGET mounted | Copies internal logs to the TARGET |
+| `clock_zones` | any | Lists the time zones and the current one (FR-024) |
+| `set_clock` | `PRECHECK`, `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH`, `ADMIN`, `EJECTED` | `{"pin","date":"YYYY-MM-DD","time":"HH:MM","timezone":"Area/City"}`; PIN not needed in `ADMIN`; records `CLOCK_SET` (FR-024) |
+| `wifi_scan` / `wifi_connect` / `wifi_off` | `ADMIN` | Radio on and scan; `{"ssid","password","security"}`; radio off (FR-025) |
+| `update_check` / `update_start` | `ADMIN` | Lists newer releases (and the branch head on DEV builds); `{"target":"vX.Y.Z"\|"dev"}` starts `fieldimager-update` (FR-026) |
 | `shutdown` / `reboot` | `WAIT_SOURCE`, `EJECTED`, `ADMIN` | Powers off / reboots (only recorded in simulation) |
 | `sim_plug` / `sim_unplug` | any, simulation only | `{"port":"SOURCE\|TARGET\|OTHER","device":"id"}`: plug or remove simulated media; records `SIM_ACTION` |
 | `sim_violate` | any, simulation only | `{"kind":"rw\|mount\|holder\|identity"}`: makes the next protection check fail |
@@ -497,7 +501,7 @@ Screen notes (M1):
 
 Outside simulation the `sim_*` commands return `DENIED`.
 
-Event topics: `state`, `integrity`, `checks`, `source`, `target`, `options`, `progress`, `result`, `fault`, `protection` (heartbeat), `audit_tail` (latest events), `health`, `alert`, `admin`, `sim`. The `hello` result is the full snapshot: one key per topic plus `meta` (version, language, backend, simulation flag, TARGET label, saved operators). The UI keeps no other state.
+Event topics: `state`, `integrity`, `checks`, `source`, `target`, `options`, `progress`, `result`, `fault`, `protection` (heartbeat), `audit_tail` (latest events), `health`, `alert`, `admin` (also the Wi-Fi and update panels), `clock` (time zone, UTC offset and label), `sim`. The `hello` result is the full snapshot: one key per topic plus `meta` (version, language, backend, simulation flag, TARGET label, saved operators). The UI keeps no other state.
 
 The daemon never trusts data from the UI: paths are always built by the daemon from the TARGET mount point and sanitized names.
 
@@ -711,6 +715,7 @@ The pre-check runs the checks below. **Blocking** prevents continuing; **warning
 | CHK-013 | SoC temperature < 70 °C, no active throttling and Active Cooler fan detected (`cooling_fan`) | warning |
 | CHK-014 | Development mode (unsigned build) | permanent warning |
 | CHK-015 | Desktop maintenance mode off (`lightdm` disabled, default target `multi-user.target`) | blocking |
+| CHK-016 | Wi-Fi radio off outside admin mode (FR-025) | blocking; warning on a DEV build |
 
 ### FR-020 — Health monitoring
 
@@ -729,6 +734,24 @@ With `--sim SCENARIO` (or `FIELDIMAGER_SIM=1`), the daemon uses `fieldimager.sim
 Every session writes `audit_log.jsonl` as described in §15: one canonical JSON event per line, linked by a SHA-256 chain, opened by `SESSION_OPENED` and closed by `SESSION_CLOSED`, with the final hash anchored in `audit_log.sha256` (§15.3). Unknown event names are refused. If the log cannot be written, the session stops (no acquisition without an audit trail).
 
 **Acceptance:** `fieldimager-verify-log` reports `VERIFIED` (exit 0) for an untouched closed log, `INVALID` (exit 1) when any line is changed, removed, reordered or inserted, or the end is cut off and the anchor or the noted hash no longer matches, and `INCOMPLETE` (exit 3) when the chain is intact but the end is not anchored.
+
+### FR-024 — Date, time and time zone
+
+The top bar shows the time and the UTC offset of the device's time zone (`GMT-3`). Tapping the clock opens a dialog to change the date, the time and the time zone (IANA names from the tzdata on the device, searchable). Outside admin mode the change asks for the admin PIN (wrong PINs count toward the lockout of §9.3). It is allowed only with no session in progress: `PRECHECK`, `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH`, `ADMIN`, `EJECTED`. The daemon applies it with `timedatectl` (which also writes the RTC) and records `CLOCK_SET` (WARNING) with the time before, the requested local time and both time zones. Setting the time by hand turns network time (NTP) off, so that afterwards the clock only changes through this audited path; changing only the time zone leaves NTP as it is. The UI computes the displayed time from UTC and the daemon's offset, so it does not depend on its own process time zone.
+
+**Acceptance:** wrong PIN → `DENIED` and `ADMIN_LOGIN_FAILED` with `purpose: clock`; invalid date or unknown zone → `INVALID_ARGS`; during a session → `INVALID_STATE`; a change shows the new offset in the top bar and one `CLOCK_SET` in the log.
+
+### FR-025 — Wi-Fi in admin mode only
+
+Acquisition is offline (NFR-010). Wi-Fi exists only to update the device: in admin mode the administrator turns the radio on, scans, picks a network and types its password; the daemon stores it as a system-wide NetworkManager profile written to a `0600` keyfile (the password never appears on a command line or in the log). On a release build the daemon turns the radio off at boot and when admin mode ends, and CHK-016 blocks the pre-check if the radio is on anyway. A DEV build leaves the radio alone (it is maintained over SSH, §20.2) and CHK-016 only warns. Events: `WIFI_RADIO` (on/off and why), `WIFI_CONNECTED` (SSID, result, address; never the password).
+
+**Acceptance:** Wi-Fi commands outside `ADMIN` → `INVALID_STATE`; after "Exit admin" the radio is off (release build); a release build with the radio on fails CHK-016; the log never contains the password.
+
+### FR-026 — Update from the admin screen
+
+"Check for updates" runs `git ls-remote` on the source clone recorded at installation, as its owner and without prompts, and lists release tags newer than the installed version (a pre-release such as `1.0.0.dev0` is older than `v1.0.0`) and, on a DEV build, the newest commit of the installed branch. "Install" asks for a second tap, records `UPDATE_STARTED` and starts `fieldimager-update` in its own systemd unit (`systemd-run --unit fieldimager-update`), so that it survives the reinstall; the screen shows its last lines until the device restarts. PIN and calibration are kept (§20.3). A private repository needs a read-only token saved once on the device (README); without it the check says so instead of hanging.
+
+**Acceptance:** without network the check reports it and offers nothing; `update_start` accepts only a target offered by the last check; a second start while one runs → `BUSY`.
 
 ---
 
@@ -926,7 +949,7 @@ To detect truncation, the hash of the last event (`SESSION_CLOSED`) is:
 | Acquisition | `ACQ_OPTIONS_SET`, `ACQ_STARTED`, `ACQ_CHECKPOINT`, `READ_ERROR_RANGE`, `WRITE_ERROR`, `E01_TOOL_STARTED`, `E01_TOOL_OUTPUT`, `E01_TOOL_EXITED`, `ACQ_FINISHED`, `ACQ_ABORTED`, `ACQ_ERROR` |
 | Verification | `VERIFY_STARTED`, `VERIFY_RESULT` |
 | Health | `HEALTH_SAMPLE`, `HEALTH_WARNING` |
-| Admin | `ADMIN_LOGIN`, `ADMIN_LOGIN_FAILED`, `ADMIN_LOGOUT`, `PORTS_CALIBRATED`, `CONFIG_CHANGED` |
+| Admin | `ADMIN_LOGIN`, `ADMIN_LOGIN_FAILED`, `ADMIN_LOGOUT`, `PORTS_CALIBRATED`, `CONFIG_CHANGED`, `CLOCK_SET`, `WIFI_RADIO`, `WIFI_CONNECTED`, `UPDATE_CHECKED`, `UPDATE_STARTED` |
 | Report | `REPORT_GENERATED`, `EXPORT_COPIED` |
 | Simulation | `SIM_ACTION` |
 
@@ -1057,7 +1080,7 @@ FI_20261202-134013_01JE5K/
 | SR-012 | The UI runs unprivileged, without `sudo`, without access to `/dev/sd*` (user not in the `disk` group). |
 | SR-013 | The daemon validates state and arguments of every command; paths are built by the daemon. |
 | SR-014 | No external process is called through a shell; arguments are always a list. |
-| SR-015 | No network services exposed by default. SSH disabled after installation, unless `--keep-ssh`. |
+| SR-015 | No network services exposed by default. SSH disabled after installation, unless `--keep-ssh`. Wi-Fi only in admin mode, off otherwise (FR-025, CHK-016). |
 | SR-016 | Admin PIN with scrypt and a 5 min lockout after 5 failures. |
 
 ---
@@ -1075,7 +1098,7 @@ FI_20261202-134013_01JE5K/
 | NFR-007 | Performance | Targets in §14.5 |
 | NFR-008 | Responsiveness | UI responds to touch in ≤ 100 ms during acquisition; the daemon handles commands in ≤ 200 ms |
 | NFR-009 | Resolution | Works without clipping at 1280×800 (scale 1.0) and 1920×1200 (scale 1.5) |
-| NFR-010 | Offline | Operates without network after installation |
+| NFR-010 | Offline | Operates without network after installation; network only in admin mode, for updates (FR-025) |
 | NFR-011 | Testability | Line coverage ≥ 85% in `audit`, `integrity`, `protection`, `devices`; full flow in simulation in CI |
 | NFR-012 | Language | All repository content (code, comments, docs, commits) and the default UI are in English |
 
@@ -1165,7 +1188,7 @@ sudo fieldimager-admin desktop-mode on|off|status # CHK-015 while on
 sudo fieldimager-admin reset-calibration          # next boot opens the wizard
 ```
 
-On first boot, without a calibrated `device.json`, the device opens straight into the calibration wizard (after the PIN).
+On first boot, without a calibrated `device.json`, the device opens straight into the calibration wizard (after the PIN). The wizard does not watch for new devices: the operator plugs one stick into the port and taps **Capture SOURCE** (then **Capture TARGET** for the other port), and the screen says so. A stick that links at USB 2 speed on a USB 3 port only gets a warning, because both sysfs paths of the connector are recorded (FR-001A).
 
 ### 20.3 Updates
 
@@ -1173,7 +1196,7 @@ On first boot, without a calibrated `device.json`, the device opens straight int
 sudo fieldimager-update v1.0.1
 ```
 
-`git fetch --tags` in the source clone, checkout of the tag, signature verification, reinstall, integrity service check, reboot. Calibration and PIN are kept (the seal is recreated and `CONFIG_CHANGED` is recorded on the next boot). No automatic updates.
+`git fetch --tags` in the source clone, checkout of the tag, signature verification, reinstall, integrity service check, reboot. Calibration and PIN are kept (the seal is recreated and `CONFIG_CHANGED` is recorded on the next boot). No automatic updates. The same script runs from the admin screen over Wi-Fi (FR-025, FR-026).
 
 ### 20.4 Development on a PC
 
@@ -1317,6 +1340,7 @@ Status (draft.7): M0 to M4 are implemented. M2 and M3 are verified in CI on a re
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.0-draft.8 | 2026-11-29 | First calibration on the Pi (M5). §5.1: ports named by role, not by side; the reference Pi marks TARGET with a color. §20.2: the wizard captures on a tap, not on plug; USB 2 link on a USB 3 port is a warning. Daniel's requests after the first boot: FR-024 (time zone in the top bar, clock and zone changed with the PIN, `CLOCK_SET`), FR-025 (Wi-Fi only in admin mode, CHK-016, `WIFI_RADIO`, `WIFI_CONNECTED`; SR-015 and NFR-010 updated), FR-026 (update from the admin screen, `UPDATE_CHECKED`, `UPDATE_STARTED`); `clock` topic and new commands in §10.3. |
 | 1.0.0-draft.7 | 2026-11-29 | M2 to M4 implemented. §13: free space is read through a read-only probe mount before write is enabled; dirty flags defined. §14.4: `-B` dropped (ewf-tools 20140814 bug), ASCII header fields, tool output events, verification defined for RAW and E01. §16.2: package binaries pinned in the device seal instead of the release manifest; shared layout table; closed directories. §16.3: `fieldimager.tools.release`. §5.2: PDF writer without Qt, devices read without `pyudev`. §7: `admin_pin` stored as one string. §12.2: `forbidden-packages.txt` format and masking. §20.2: `--dev` implies `--keep-ssh`; `fieldimager-admin` commands. §5.1: root-item scaling. |
 | 1.0.0-draft.6 | 2026-11-29 | M1 (simulation + UI). State machine additions found while implementing it (§8.2: removals in `READY_TO_ACQUIRE`, eject before acquisition, TARGET removed after completion, SOURCE removed during acquisition); R-4 resumes the interrupted log; R-6 one log per session with export to the TARGET; full topic list and `meta` in `hello`; `sim_*` commands; simulation band; screen notes in §9.3; root-item scaling instead of `QT_SCALE_FACTOR`; FR-022 describes what the M1 simulation does and does not do. |
 | 1.0.0-draft.5 | 2026-11-29 | M0 started. Default TARGET label changed to `TargetMedia` (chosen by Daniel) because exFAT labels hold at most 11 characters (FR-006); added FR-023 (chained audit log) with the exit codes of `fieldimager-verify-log`. |
