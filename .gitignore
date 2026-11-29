@@ -9,3 +9,14 @@ dist/
 .coverage
 coverage.xml
 htmlcov/
+
+# Secrets and device state must never be committed (see SECURITY notes in keys/README.md).
+# Only the public release key in keys/ is allowed.
+*.pem
+!keys/release-pubkey.pem
+*.key
+.env
+.env.*
+fieldimager-keys/
+device.json
+seal.json

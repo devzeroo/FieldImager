@@ -123,8 +123,8 @@ These screenshots were captured on the real device during the first hardware run
 
 | | |
 |---|---|
-| <img src="docs/media/screens/03-admin-pin-entry.png" alt="Admin PIN entry"> | <img src="docs/media/screens/05-admin-mode-wifi-networks.png" alt="Wi-Fi networks in admin mode"> |
-| Admin PIN pad (digits are masked; wrong PINs count toward a lockout) | Wi-Fi exists only in admin mode, for updates |
+| <img src="docs/media/screens/03-admin-pin-entry.png" alt="Admin PIN entry"> | <img src="docs/media/screens/05-admin-mode-wifi-networks-sim.png" alt="Wi-Fi networks in admin mode (simulation)"> |
+| Admin PIN pad (digits are masked; wrong PINs count toward a lockout) | Wi-Fi exists only in admin mode, for updates (simulation render, so no real network names are shown) |
 | <img src="docs/media/screens/12-options-default.png" alt="Default options"> | <img src="docs/media/screens/13-options-keyboard-letters.png" alt="On-screen keyboard"> |
 | Default options: E01, fast compression, SHA-256 always on | Qt Virtual Keyboard for case, evidence and operator fields |
 | <img src="docs/media/screens/17-acquisition-started.png" alt="Acquisition started"> | <img src="docs/media/screens/19-reading-complete-100.png" alt="Reading complete"> |

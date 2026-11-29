@@ -108,7 +108,7 @@ def test_the_password_goes_to_a_private_keyfile_not_to_a_command_line(tmp_path):
             (sysmod.NMCLI, "-t", "-f", "DEVICE,TYPE"): (0, "eth0:ethernet\nwlan0:wifi", ""),
             (sysmod.NMCLI, "-t", "-f", "GENERAL.CONNECTION,IP4.ADDRESS"): (
                 0,
-                "GENERAL.CONNECTION:FieldImager Lab\nIP4.ADDRESS[1]:192.168.0.18/24",
+                "GENERAL.CONNECTION:FieldImager Lab\nIP4.ADDRESS[1]:192.0.2.18/24",
                 "",
             ),
         }
@@ -116,7 +116,7 @@ def test_the_password_goes_to_a_private_keyfile_not_to_a_command_line(tmp_path):
     status = asyncio.run(
         HostSystem(HostPaths(tmp_path), runner).wifi_connect("Lab", SECRET, "WPA2")
     )
-    assert status.ssid == "FieldImager Lab" and status.ip == "192.168.0.18"
+    assert status.ssid == "FieldImager Lab" and status.ip == "192.0.2.18"
     assert not any(SECRET in " ".join(c) for c in runner.calls)
     files = list((tmp_path / sysmod.NM_CONNECTIONS.lstrip("/")).iterdir())
     assert len(files) == 1 and stat.S_IMODE(files[0].stat().st_mode) == 0o600
