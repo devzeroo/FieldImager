@@ -1,6 +1,6 @@
 # FieldImager — Software Design Document (SDD)
 
-> **Version:** 1.0.0-draft.7
+> **Version:** 1.0.0-draft.8
 > **Status:** draft for review (supersedes "Portable Imager" v0.1.5)
 > **Approach:** Spec-Driven Development
 > **Target platform:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS 64-bit (Debian 13 "trixie", the desktop image already installed, run in kiosk mode) + RTK CX101 10.1" 1920×1200 touch display in landscape (HDMI)
@@ -159,7 +159,7 @@ External panel:
 └──────────────────────────────────────────────────┘
 ```
 
-SOURCE is on the **left** and TARGET on the **right** of the panel. The UI mirrors this layout (§9.1).
+The UI always draws SOURCE on the left and TARGET on the right (§9.1). Calibration, not the drawing, decides which physical connector is which. The reference Pi has no front panel: SOURCE and TARGET are its two blue USB 3 ports, and the TARGET port is marked with a colored sticker or paint, so the on-screen text names the ports by role and never by side.
 
 ### 5.1.1 Reference Pi inventory (2026-11-28, read-only survey)
 
@@ -1165,7 +1165,7 @@ sudo fieldimager-admin desktop-mode on|off|status # CHK-015 while on
 sudo fieldimager-admin reset-calibration          # next boot opens the wizard
 ```
 
-On first boot, without a calibrated `device.json`, the device opens straight into the calibration wizard (after the PIN).
+On first boot, without a calibrated `device.json`, the device opens straight into the calibration wizard (after the PIN). The wizard does not watch for new devices: the operator plugs one stick into the port and taps **Capture SOURCE** (then **Capture TARGET** for the other port), and the screen says so. A stick that links at USB 2 speed on a USB 3 port only gets a warning, because both sysfs paths of the connector are recorded (FR-001A).
 
 ### 20.3 Updates
 
@@ -1317,6 +1317,7 @@ Status (draft.7): M0 to M4 are implemented. M2 and M3 are verified in CI on a re
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.0-draft.8 | 2026-11-29 | First calibration on the Pi (M5). §5.1: ports named by role, not by side; the reference Pi marks TARGET with a color. §20.2: the wizard captures on a tap, not on plug; USB 2 link on a USB 3 port is a warning. |
 | 1.0.0-draft.7 | 2026-11-29 | M2 to M4 implemented. §13: free space is read through a read-only probe mount before write is enabled; dirty flags defined. §14.4: `-B` dropped (ewf-tools 20140814 bug), ASCII header fields, tool output events, verification defined for RAW and E01. §16.2: package binaries pinned in the device seal instead of the release manifest; shared layout table; closed directories. §16.3: `fieldimager.tools.release`. §5.2: PDF writer without Qt, devices read without `pyudev`. §7: `admin_pin` stored as one string. §12.2: `forbidden-packages.txt` format and masking. §20.2: `--dev` implies `--keep-ssh`; `fieldimager-admin` commands. §5.1: root-item scaling. |
 | 1.0.0-draft.6 | 2026-11-29 | M1 (simulation + UI). State machine additions found while implementing it (§8.2: removals in `READY_TO_ACQUIRE`, eject before acquisition, TARGET removed after completion, SOURCE removed during acquisition); R-4 resumes the interrupted log; R-6 one log per session with export to the TARGET; full topic list and `meta` in `hello`; `sim_*` commands; simulation band; screen notes in §9.3; root-item scaling instead of `QT_SCALE_FACTOR`; FR-022 describes what the M1 simulation does and does not do. |
 | 1.0.0-draft.5 | 2026-11-29 | M0 started. Default TARGET label changed to `TargetMedia` (chosen by Daniel) because exFAT labels hold at most 11 characters (FR-006); added FR-023 (chained audit log) with the exit codes of `fieldimager-verify-log`. |

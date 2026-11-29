@@ -544,13 +544,14 @@ class HardwareBackend:
             usb3, usb2 = peer, usb.device
         ident = identity(self.paths, disk)
         warning = (
-            "The stick is linked at USB 2 speed; the port is recorded anyway."
+            "This stick linked at USB 2 speed (it is probably a USB 2 stick). "
+            "The port was recorded with its USB 3 pair, so calibration is fine."
             if usb.usb2_link
             else ""
         )
         capture = CalibrationCapture(
             id_path=ident.id_path or usb.device,
-            controller=f"{usb.controller} · {usb.bus}/{usb.device.rsplit('/', 1)[-1]}",
+            controller=f"{usb.controller} · port {usb.device.rsplit('/', 1)[-1]}",
             link=usb.link,
             warning=warning,
             extra={"device": usb.device, "usb3": usb3, "usb2": usb2, "controller": usb.controller},

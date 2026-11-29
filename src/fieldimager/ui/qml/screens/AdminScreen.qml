@@ -101,8 +101,9 @@ Screen {
                      : "Plug a USB stick into the " + screen.step + " port"
                 subtitle: screen.step === "DONE" ? "PORTS_CALIBRATED recorded and a new device seal created."
                         : screen.step === "SAVE" ? "Both ports were captured. Remove the USB sticks."
-                        : "The port on the <b>" + (screen.isTarget ? "right" : "left")
-                          + "</b> of the panel. Any stick works; it stays read-only."
+                        : screen.isTarget
+                          ? "Use the other blue USB 3 port, the one you marked for TARGET. Any stick works; it stays read-only."
+                          : "Use the blue USB 3 port that will receive evidence. Any stick works; it stays read-only."
             }
             Panel {
                 visible: screen.capturing
@@ -166,8 +167,8 @@ Screen {
                         visible: !cap
                         Layout.fillWidth: true
                         text: waiting ? (modelData === "TARGET"
-                                ? "Waiting for a device… The port must differ from SOURCE and should be on the other USB 3 controller."
-                                : "Waiting for a device… Use the port that will receive evidence.")
+                                ? "Plug a second stick into the other blue USB 3 port, then tap Capture TARGET. It is not detected on its own."
+                                : "Plug one stick into the SOURCE port, then tap Capture SOURCE. It is not detected on its own.")
                               : "Not captured yet."
                         color: Theme.muted
                         font.family: Theme.sans

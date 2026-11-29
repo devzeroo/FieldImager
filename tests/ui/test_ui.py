@@ -210,6 +210,27 @@ def test_a_dev_build_is_not_shown_as_trusted(shots):
         w.close()
 
 
+@pytest.mark.req("FR-001A")
+def test_calibration_says_to_tap_capture_and_names_ports_by_role(shots):
+    from PySide6.QtQuick import QQuickItem as Item
+
+    def visible_texts(item: Item) -> list[str]:
+        # Walk the visual tree: Repeater-made items are not QObject children of the window.
+        if not item.isVisible():
+            return []
+        own = [str(item.property("text"))] if item.property("text") is not None else []
+        return own + [t for c in item.childItems() for t in visible_texts(c)]
+
+    w = _Window(next(s for s in shots if s.name == "a1-calibration").snap)
+    try:
+        texts = visible_texts(w.window.contentItem())
+        assert any("then tap Capture TARGET" in t for t in texts)
+        # The reference Pi has no panel: ports are named by role, never by side.
+        assert not any("panel" in t or "left" in t or "right" in t for t in texts)
+    finally:
+        w.close()
+
+
 @pytest.mark.req("ADR-007", "SR-013")
 def test_client_follows_a_running_daemon(tmp_path):
     from fieldimager.ui.client import DaemonClient
