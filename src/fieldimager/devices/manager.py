@@ -112,7 +112,12 @@ class DeviceManager:
         for name in list(self.known):
             item = self.known[name]
             disk = seen.get(name)
-            if disk is None or disk.devnum != item.disk.devnum:
+            # A medium leaving or entering a kept node (card reader, empty case, detached
+            # loop device) changes the size to or from 0: report it as removal + addition.
+            medium_changed = disk is not None and (disk.size_bytes > 0) != (
+                item.disk.size_bytes > 0
+            )
+            if disk is None or disk.devnum != item.disk.devnum or medium_changed:
                 del self.known[name]
                 self.rw_allowed -= set(item.disk.nodes())
                 if item.reported:
