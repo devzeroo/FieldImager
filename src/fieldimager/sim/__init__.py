@@ -1,4 +1,7 @@
-"""Simulated backend for devices, power and clock (M1).
+"""Simulation backend (SDD FR-022).
 
-Placeholder: implemented in a later milestone (SDD section 25).
+With ``FIELDIMAGER_SIM=1`` (or ``fieldimagerd --sim``) the daemon uses
+``SimBackend``: simulated ports, devices, power, temperature and clock driven
+by a scenario file (``sim/scenarios/*.toml``) and by ``sim_*`` commands from the
+UI's simulation drawer. Nothing touches real devices.
 """

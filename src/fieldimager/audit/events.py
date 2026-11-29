@@ -67,6 +67,7 @@ CATALOG: dict[str, tuple[str, ...]] = {
         "SOURCE_IDENTITY_CHANGED",
         "SOURCE_HOLDER_DETECTED",
         "PROTECTION_FAULT",
+        "FAULT_ACKNOWLEDGED",
     ),
     "TARGET": (
         "TARGET_DETECTED",
@@ -104,6 +105,7 @@ CATALOG: dict[str, tuple[str, ...]] = {
     "Admin": (
         "ADMIN_LOGIN",
         "ADMIN_LOGIN_FAILED",
+        "ADMIN_LOGOUT",
         "PORTS_CALIBRATED",
         "CONFIG_CHANGED",
     ),
@@ -111,6 +113,7 @@ CATALOG: dict[str, tuple[str, ...]] = {
         "REPORT_GENERATED",
         "EXPORT_COPIED",
     ),
+    "Simulation": ("SIM_ACTION",),
 }
 
 #: Every known event name mapped to its group.

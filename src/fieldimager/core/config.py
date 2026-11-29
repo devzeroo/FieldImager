@@ -26,6 +26,7 @@ LABEL_LIMITS = {"exfat": ("utf-16", 11), "ext4": ("bytes", 16)}
 
 LANGUAGES = ("en", "pt_BR")
 SCALES = (1.0, 1.5)
+MAX_OPERATORS = 20
 COMPRESSIONS = ("none", "deflate:fast", "deflate:best")
 
 _SIZE_RE = re.compile(r"^([1-9][0-9]*)(MiB|GiB)$")
@@ -120,8 +121,15 @@ class ImagingConfig:
 class UiConfig:
     language: str = "en"
     scale: str | float = "auto"
+    #: Saved operator names offered as chips on screen S4 (SDD 9.5).
+    operators: tuple[str, ...] = ()
 
     def validate(self) -> None:
+        if len(self.operators) > MAX_OPERATORS:
+            raise ConfigError(f"ui.operators holds at most {MAX_OPERATORS} names")
+        for name in self.operators:
+            if not name.strip() or len(name) > 64 or not name.isprintable():
+                raise ConfigError("ui.operators: names must be 1 to 64 printable characters")
         if self.language not in LANGUAGES:
             raise ConfigError(f"ui.language must be one of {', '.join(LANGUAGES)}")
         if self.scale != "auto" and self.scale not in SCALES:

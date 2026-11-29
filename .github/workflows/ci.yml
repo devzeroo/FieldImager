@@ -28,6 +28,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      - name: System libraries for the headless Qt tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 fonts-ibm-plex
+
       - name: Install development tools (CI only; the device uses apt)
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
 
@@ -36,7 +39,9 @@ jobs:
           ruff check .
           ruff format --check .
 
-      - name: Unit tests
+      - name: Tests (unit, simulation flow, headless UI)
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: >
           pytest
           --cov=fieldimager --cov-branch --cov-report=term-missing

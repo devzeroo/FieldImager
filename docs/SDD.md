@@ -1,6 +1,6 @@
 # FieldImager — Software Design Document (SDD)
 
-> **Version:** 1.0.0-draft.5
+> **Version:** 1.0.0-draft.6
 > **Status:** draft for review (supersedes "Portable Imager" v0.1.5)
 > **Approach:** Spec-Driven Development
 > **Target platform:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS 64-bit (Debian 13 "trixie", the desktop image already installed, run in kiosk mode) + RTK CX101 10.1" 1920×1200 touch display in landscape (HDMI)
@@ -288,6 +288,7 @@ e01_compression = "deflate:fast"
 [ui]
 language = "en"                # or "pt_BR"
 scale = "auto"                 # or 1.0 / 1.5
+operators = []                 # saved operator names (up to 20)
 ```
 
 ---
@@ -336,19 +337,20 @@ scale = "auto"                 # or 1.0 / 1.5
 | `VALIDATE_SOURCE` | all SOURCE checks ok | `WAIT_TARGET` |
 | `VALIDATE_SOURCE` | a check failed | `PROTECTION_FAULT` |
 | `WAIT_TARGET` | storage on TARGET port | `VALIDATE_TARGET` |
-| `WAIT_TARGET` / `VALIDATE_TARGET` / `TARGET_REJECTED` / `ACQUISITION_OPTIONS` | SOURCE removed | `WAIT_SOURCE` (event `SOURCE_REMOVED`, no fault) |
+| `VALIDATE_SOURCE` / `WAIT_TARGET` / `VALIDATE_TARGET` / `TARGET_REJECTED` / `ACQUISITION_OPTIONS` / `READY_TO_ACQUIRE` | SOURCE removed | `WAIT_SOURCE` (event `SOURCE_REMOVED`, no fault; a mounted TARGET is unmounted) |
 | `VALIDATE_TARGET` | TARGET approved and mounted | `ACQUISITION_OPTIONS` |
 | `VALIDATE_TARGET` | TARGET rejected | `TARGET_REJECTED` |
-| `TARGET_REJECTED` | TARGET removed | `WAIT_TARGET` |
+| `VALIDATE_TARGET` / `TARGET_REJECTED` / `ACQUISITION_OPTIONS` / `READY_TO_ACQUIRE` | TARGET removed | `WAIT_TARGET` |
+| `ACQUISITION_OPTIONS` / `READY_TO_ACQUIRE` | "Eject target" | `WAIT_TARGET` |
 | `ACQUISITION_OPTIONS` | valid options, "Review" | `READY_TO_ACQUIRE` |
 | `READY_TO_ACQUIRE` | "Back" | `ACQUISITION_OPTIONS` |
 | `READY_TO_ACQUIRE` | "Start" (press and hold 1.5 s) + integrity and protection re-validated | `ACQUIRING` |
 | `ACQUIRING` | end of read | `VERIFYING` |
 | `ACQUIRING` | abort confirmed | `ABORTED` |
-| `ACQUIRING` / `VERIFYING` | I/O errors over the limit, TARGET removed, E01 process error | `ACQUISITION_ERROR` |
+| `ACQUIRING` / `VERIFYING` | I/O errors over the limit, TARGET removed, SOURCE removed, E01 process error | `ACQUISITION_ERROR` |
 | `VERIFYING` | verification finished (match or mismatch) | `FINALIZING` |
 | `FINALIZING` | report and log written | `COMPLETED` |
-| `COMPLETED` | "Eject target" | `EJECTED` |
+| `COMPLETED` | "Eject target", or TARGET removed (recorded as an unsafe removal) | `EJECTED` |
 | `EJECTED` / `ABORTED` / `ACQUISITION_ERROR` | "New session" | `PRECHECK` |
 | any state with SOURCE present, before `ACQUIRING` | protection violation | `PROTECTION_FAULT` |
 | `ACQUIRING` / `VERIFYING` / `FINALIZING` / `COMPLETED` | protection violation | `SESSION_COMPROMISED` |
@@ -361,8 +363,9 @@ scale = "auto"                 # or 1.0 / 1.5
 - **R-1.** No later step is enabled until the current step's criteria are met.
 - **R-2.** Every transition emits `STATE_CHANGED` with previous state, new state and reason.
 - **R-3.** State lives **only** in the daemon. If the UI restarts, it reconnects and receives the current state.
-- **R-4.** If the daemon restarts during a session, the previous session is marked `INTERRUPTED` in the internal log and the new daemon starts in `BOOT`. A partial image is renamed to `*.INCOMPLETE`.
+- **R-4.** If the daemon restarts during a session, the previous session's log is resumed (its chain is verified first), gets `SESSION_INTERRUPTED` and is closed and anchored; the new daemon starts in `BOOT` with a new session. A partial image is renamed to `*.INCOMPLETE`.
 - **R-5.** In `PROTECTION_FAULT` and `SESSION_COMPROMISED`: acquisition is stopped (SIGTERM to the E01 process, reader closed), the TARGET is synced and unmounted, the partial image gets the `.INCOMPLETE` suffix, the log and partial report are written internally and, if possible, to the TARGET. There is no "continue".
+- **R-6.** One audit log per session. A session ends at each outcome (`completed`, `verify_mismatch`, `aborted`, `acquisition_error`, `protection_fault`, `compromised`): its log gets `SESSION_CLOSED`, is anchored (§15.3), and the next session's log opens at once with `SESSION_OPENED` naming the previous session. When the TARGET is mounted, the closed log, its anchor, `session_metadata.json` and `hashes.txt` are copied to the session folder on the TARGET (FR-012) and `EXPORT_COPIED` is recorded in the new log.
 
 ---
 
@@ -386,7 +389,7 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 
 - **State in shape, not only color**: icon + word + color (e.g. closed padlock + "READ-ONLY").
 - **Typography**: IBM Plex Sans for the interface and IBM Plex Mono for hashes, device nodes and paths (package `fonts-ibm-plex`). Tabular numerals.
-- **Scale**: layout in 1280×800 logical pixels. On the 1920×1200 display it uses `QT_SCALE_FACTOR=1.5`.
+- **Scale**: layout in 1280×800 logical pixels. The UI scales its root item to the window, so the 1920×1200 display gets a factor of 1.5 without `QT_SCALE_FACTOR`.
 - **Touch**: minimum target 56×56 logical px (≈ 9.5 mm on the reference display), at least 12 px between targets. Primary button 72 px tall.
 - **Irreversible actions** ("Start acquisition", "Abort") use **press and hold** (1.5 s) with a fill indicator instead of a confirmation dialog.
 
@@ -408,6 +411,7 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 - **Top bar**: brand, steps (done / current / upcoming), clock, power, temperature and integrity indicators. A long press (3 s) on the logo opens the admin login.
 - **Port rail** (always visible): SOURCE on the left and TARGET on the right, as on the physical panel. Shows presence, model, capacity, RO/RW state and, in the middle, the protection "heartbeat" (last check, audit chain intact).
 - **Primary action** always bottom right; "Back" bottom left.
+- **Simulation band**: in simulation mode a striped amber band under the top bar reads "SIMULATION · NOT FOR EVIDENCE"; tapping it opens the simulation controls (plug and unplug media, inject violations, set the temperature).
 
 ### 9.3 Screens
 
@@ -416,7 +420,7 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 | S0 | Boot | `BOOT` | Logo, version, integrity check progress, usage notice | — |
 | S1 | System check | `PRECHECK`, `WAIT_SOURCE` | Groups: Software, USB protection, Ports, Hardware and clock. Each CHK with icon, name and expandable detail. Date/time confirmation. | "Confirm date and time" / waits for source |
 | S2 | Source | `VALIDATE_SOURCE`, `WAIT_TARGET` | Device card (model, serial, capacity, sector size, transport, partitions and file systems read without mounting), list of checks, physical port | waits for target |
-| S3 | Target | `VALIDATE_TARGET`, `TARGET_REJECTED` | "Source still protected" block + "Target" block: port, label, file system, free vs required space. On rejection, the reason and how to fix it. | "Continue to options" |
+| S3 | Target | `VALIDATE_TARGET`, `TARGET_REJECTED`, first view of `ACQUISITION_OPTIONS` | "Source still protected" block + "Target" block: port, label, file system, free vs required space. On rejection, the reason and how to fix it. | "Continue to options" |
 | S4 | Options | `ACQUISITION_OPTIONS` | Format (RAW/E01) as large cards, hashes (SHA-256 fixed, MD5 optional), E01 compression, case, evidence, operator (saved list), description, notes, generated file name | "Review" |
 | S5 | Review | `READY_TO_ACQUIRE` | Summary: source → target, format, size, estimated time, case fields | "Start acquisition" (hold) |
 | S6 | Acquisition | `ACQUIRING`, `VERIFYING`, `FINALIZING` | Large progress, phases (Reading → Verification → Finalizing), bytes, speed (chart), elapsed, ETA, unreadable sectors, partial hash, temperature, recent events | "Abort" (hold) |
@@ -426,6 +430,13 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 | X3 | Ports not recognized | `TOPOLOGY_MISMATCH`, `NOT_CALIBRATED` | Expected vs found mapping, instruction to call the administrator | "Sign in as administrator" |
 | X4 | Acquisition stopped | `ACQUISITION_ERROR`, `ABORTED` | Cause, progress reached, partial files, log preserved | "Eject target", "New session" |
 | A1 | Administration | `ADMIN` | Port calibration (3-step wizard), diagnostics, export internal log, language, shut down | per step |
+
+Screen notes (M1):
+
+- S3 is shown once for each authorized TARGET before S4, as a UI-only view of `ACQUISITION_OPTIONS` (the daemon has no extra state). "Back" on S4 returns to it.
+- S2 and S3 have no "Back": removing the media is the way back, and the daemon follows the removal.
+- On S7, "New session" is enabled only after the TARGET is ejected. On X1, after "Acknowledge" the screen waits for the SOURCE to be removed.
+- The admin login opens from X3 ("Sign in as administrator") or from a 3 s press on the logo in `WAIT_SOURCE`. The PIN pad shows the lockout countdown.
 
 ### 9.4 Copy
 
@@ -479,9 +490,14 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 | `admin_login` | `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH` | `{"pin":"..."}`; 5 failures → 5 min lockout |
 | `calibrate_begin` / `calibrate_capture` / `calibrate_save` / `calibrate_cancel` | `ADMIN` | Calibration wizard (§11, FR-001A) |
 | `export_internal_logs` | `ADMIN` with TARGET mounted | Copies internal logs to the TARGET |
-| `shutdown` / `reboot` | `WAIT_SOURCE`, `EJECTED`, `ADMIN` | Powers off / reboots |
+| `shutdown` / `reboot` | `WAIT_SOURCE`, `EJECTED`, `ADMIN` | Powers off / reboots (only recorded in simulation) |
+| `sim_plug` / `sim_unplug` | any, simulation only | `{"port":"SOURCE\|TARGET\|OTHER","device":"id"}`: plug or remove simulated media; records `SIM_ACTION` |
+| `sim_violate` | any, simulation only | `{"kind":"rw\|mount\|holder\|identity"}`: makes the next protection check fail |
+| `sim_temperature` | any, simulation only | `{"temp_c":N}`: sets the simulated temperature |
 
-Event topics: `state`, `checks`, `source`, `target`, `progress`, `protection` (heartbeat), `audit_tail` (latest events), `health`, `alert`.
+Outside simulation the `sim_*` commands return `DENIED`.
+
+Event topics: `state`, `integrity`, `checks`, `source`, `target`, `options`, `progress`, `result`, `fault`, `protection` (heartbeat), `audit_tail` (latest events), `health`, `alert`, `admin`, `sim`. The `hello` result is the full snapshot: one key per topic plus `meta` (version, language, backend, simulation flag, TARGET label, saved operators). The UI keeps no other state.
 
 The daemon never trusts data from the UI: paths are always built by the daemon from the TARGET mount point and sanitized names.
 
@@ -705,7 +721,7 @@ After `EJECTED`, `ABORTED`, `ACQUISITION_ERROR` or an acknowledged fault, "New s
 
 ### FR-022 — Simulation mode
 
-With `FIELDIMAGER_SIM=1`, the daemon uses `fieldimager.sim`: simulated ports, devices (image files as SOURCE, a directory as TARGET), power, temperature and clock, with scriptable scenarios (`sim/scenarios/*.toml`: insertion, removal, RO loss, unreadable sector, wrong label). The UI does not know it is simulated, except for a "SIMULATION" banner.
+With `--sim SCENARIO` (or `FIELDIMAGER_SIM=1`), the daemon uses `fieldimager.sim`: simulated ports, devices, power, temperature and clock, with scriptable scenarios (`sim/scenarios/*.toml`: insertion, removal, RO loss, unreadable sectors, wrong label, write error, untrusted software, missing calibration, topology mismatch). Time runs faster (`time_scale`) so a 500 GB acquisition takes seconds. In M1 the simulated media are descriptions in the scenario file and the hashes are deterministic placeholders, written next to a `.SIMULATED.txt` note on the TARGET; reading an image file as SOURCE, with real hashes, arrives with the read pipeline (M3). The UI does not know it is simulated, except for the "SIMULATION" band and its controls.
 
 ### FR-023 — Chained audit log
 
@@ -901,13 +917,14 @@ To detect truncation, the hash of the last event (`SESSION_CLOSED`) is:
 | Integrity | `INTEGRITY_RESULT`, `INTEGRITY_REVALIDATED`, `INTEGRITY_FAILURE`, `SEAL_VERIFIED`, `SEAL_FAILURE`, `DEV_MODE_ACTIVE` |
 | Pre-check | `PRECHECK_ITEM`, `PRECHECK_RESULT`, `CLOCK_CONFIRMED`, `USB_TOPOLOGY_MISMATCH`, `DESKTOP_MODE_ACTIVE` |
 | Devices | `DEVICE_ADDED`, `DEVICE_REMOVED`, `DEVNODE_CHANGED`, `UNAUTHORIZED_PORT_DEVICE`, `SOURCE_REMOVED`, `PORT_LINK_USB2` |
-| Protection | `RO_APPLIED`, `SOURCE_STATE_CHECK`, `SOURCE_STATE_SUMMARY`, `MOUNT_EVENT`, `SOURCE_RW_DETECTED`, `SOURCE_MOUNT_DETECTED`, `SOURCE_IDENTITY_CHANGED`, `SOURCE_HOLDER_DETECTED`, `PROTECTION_FAULT` |
+| Protection | `RO_APPLIED`, `SOURCE_STATE_CHECK`, `SOURCE_STATE_SUMMARY`, `MOUNT_EVENT`, `SOURCE_RW_DETECTED`, `SOURCE_MOUNT_DETECTED`, `SOURCE_IDENTITY_CHANGED`, `SOURCE_HOLDER_DETECTED`, `PROTECTION_FAULT`, `FAULT_ACKNOWLEDGED` |
 | TARGET | `TARGET_DETECTED`, `TARGET_LABEL_READ`, `TARGET_REJECTED`, `TARGET_FS_UNSUPPORTED`, `TARGET_FS_DIRTY`, `TARGET_INSUFFICIENT_SPACE`, `TARGET_RW_GRANTED`, `TARGET_MOUNTED`, `TARGET_EJECTED`, `TARGET_REMOVED_UNSAFE` |
 | Acquisition | `ACQ_OPTIONS_SET`, `ACQ_STARTED`, `ACQ_CHECKPOINT`, `READ_ERROR_RANGE`, `WRITE_ERROR`, `E01_TOOL_STARTED`, `E01_TOOL_OUTPUT`, `E01_TOOL_EXITED`, `ACQ_FINISHED`, `ACQ_ABORTED`, `ACQ_ERROR` |
 | Verification | `VERIFY_STARTED`, `VERIFY_RESULT` |
 | Health | `HEALTH_SAMPLE`, `HEALTH_WARNING` |
-| Admin | `ADMIN_LOGIN`, `ADMIN_LOGIN_FAILED`, `PORTS_CALIBRATED`, `CONFIG_CHANGED` |
+| Admin | `ADMIN_LOGIN`, `ADMIN_LOGIN_FAILED`, `ADMIN_LOGOUT`, `PORTS_CALIBRATED`, `CONFIG_CHANGED` |
 | Report | `REPORT_GENERATED`, `EXPORT_COPIED` |
+| Simulation | `SIM_ACTION` |
 
 The catalog has a single source of truth in `fieldimager/audit/events.py`; §15.4 is generated from it in CI.
 
@@ -1147,11 +1164,13 @@ sudo fieldimager-update v1.0.1
 ### 20.4 Development on a PC
 
 ```bash
-sudo apt install python3-pyside6.qtquick qml6-module-qtquick-controls …   # or your distro's equivalent
-./scripts/dev-run.sh --scenario sim/scenarios/happy_path.toml
+sudo apt install python3-pyside6.qtquick qml6-module-qtquick-controls …   # or: pip install PySide6-Essentials
+./scripts/dev-run.sh                                  # happy path
+./scripts/dev-run.sh sim/scenarios/untrusted.toml     # any other scenario
+python -m fieldimager.tools.ui_preview --out build/ui-preview   # every screen as PNG
 ```
 
-`dev-run.sh` starts the daemon and UI in simulation mode, as a regular user, with the socket in `$XDG_RUNTIME_DIR`.
+`dev-run.sh` starts the daemon and UI in simulation mode, as a regular user, with the socket in `$XDG_RUNTIME_DIR`. `ui_preview` drives the real daemon controller through every flow and renders each screen offscreen from the resulting snapshots.
 
 ---
 
@@ -1162,7 +1181,7 @@ sudo apt install python3-pyside6.qtquick qml6-module-qtquick-controls …   # or
 | Level | Where | Tools | Covers |
 |---|---|---|---|
 | Unit | CI (GitHub Actions, x86 and arm64) | `pytest` | hash chain, canonicalization, manifest, Ed25519, state machine (the whole §8.2 table), identity, `mountinfo`/sysfs parsing with fixtures, file names, option validation |
-| Simulation | CI | `pytest` + `sim` backend + `pytest-qt` | full flow, failure scenarios, socket protocol, headless UI (`QT_QPA_PLATFORM=offscreen`) |
+| Simulation | CI | `pytest` + `sim` backend + PySide6 `QtTest` | full flow, failure scenarios, socket protocol, headless UI (`QT_QPA_PLATFORM=offscreen`) |
 | Linux integration | CI with root (self-hosted runner or VM) | `loop`, `scsi_debug`, `ewf-tools` | real kernel RO, mounts, holder detection, real RAW/E01, verification |
 | Hardware | Real Pi 5, manual with a script | `tests/hardware/*.md` | physical ports, calibration, power, temperature, touch, speed |
 
@@ -1282,6 +1301,7 @@ Each ADR will have its own file in `docs/adr/`. Summary:
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.0-draft.6 | 2026-11-29 | M1 (simulation + UI). State machine additions found while implementing it (§8.2: removals in `READY_TO_ACQUIRE`, eject before acquisition, TARGET removed after completion, SOURCE removed during acquisition); R-4 resumes the interrupted log; R-6 one log per session with export to the TARGET; full topic list and `meta` in `hello`; `sim_*` commands; simulation band; screen notes in §9.3; root-item scaling instead of `QT_SCALE_FACTOR`; FR-022 describes what the M1 simulation does and does not do. |
 | 1.0.0-draft.5 | 2026-11-29 | M0 started. Default TARGET label changed to `TargetMedia` (chosen by Daniel) because exFAT labels hold at most 11 characters (FR-006); added FR-023 (chained audit log) with the exit codes of `fieldimager-verify-log`. |
 | 1.0.0-draft.4 | 2026-11-29 | Whole document translated to English (project rule, ADR-015, NFR-012). Added CHK-015 (desktop maintenance mode), `PORT_LINK_USB2` and `DESKTOP_MODE_ACTIVE` events. |
 | 1.0.0-draft.3 | 2026-11-29 | Daniel's decisions: UI in English by default (pt-BR optional); keep the current Raspberry Pi OS with desktop, converted to kiosk (`udisks2`/`gvfs` masked when they cannot be removed); hardware risks recorded in §4.5 (power, cooler, RTC, desktop). |

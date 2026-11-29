@@ -263,3 +263,27 @@ def test_concurrent_appends_keep_a_valid_chain(log, log_path):
     report = verify_log(log_path, anchor=anchor_path_for(log_path))
     assert report.complete, report.errors
     assert report.events == 202
+
+
+@pytest.mark.req("NFR-004")
+def test_resume_continues_the_chain(log, log_path, clock):
+    log.append("ACQ_STARTED")
+    # The daemon dies here: the file is left open, never closed.
+    resumed = AuditLog.resume(log_path, clock)
+    assert resumed.seq == 2 and resumed.session == log.session
+    resumed.append("SESSION_INTERRUPTED", Severity.WARNING, {"reason": "daemon restart"})
+    resumed.close({"outcome": "interrupted"})
+    report = verify_log(log_path, anchor=anchor_path_for(log_path))
+    assert report.complete, report.errors
+    assert report.events == 4
+
+
+def test_resume_refuses_closed_tampered_or_missing_logs(log, log_path, clock, tmp_path):
+    log.close()
+    with pytest.raises(AuditError, match="already closed"):
+        AuditLog.resume(log_path, clock)
+    log_path.write_text(log_path.read_text().replace("SESSION_CLOSED", "SESSION_OPENED"))
+    with pytest.raises(AuditError, match="cannot resume"):
+        AuditLog.resume(log_path, clock)
+    with pytest.raises(AuditError, match="cannot resume"):
+        AuditLog.resume(tmp_path / "missing.jsonl", clock)
