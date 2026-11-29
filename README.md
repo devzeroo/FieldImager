@@ -39,6 +39,21 @@ The installer asks for the admin PIN, disables the desktop and boots straight in
 - Back to the desktop for maintenance: `sudo fieldimager-admin desktop-mode on` (and `off` to return to kiosk mode).
 - Update the development build: `sudo fieldimager-update --dev` (pulls the branch of the clone and reinstalls).
 - Remove FieldImager: `sudo ./scripts/uninstall.sh` (add `--purge` to delete the configuration and logs too).
+- Date, time and time zone: tap the clock in the top bar (admin PIN). Changes are in the audit log.
+- Lost Wi-Fi after the first boot into kiosk mode? A password saved only for the desktop user is not available any more. Plug a USB keyboard, press Ctrl+Alt+F2, sign in, and run `sudo nmcli --ask dev wifi connect "<network>"`; Ctrl+Alt+F1 returns to the FieldImager screen.
+
+### Update from the admin screen
+
+Admin mode has a Wi-Fi panel and a "Software update" panel (SDD FR-025, FR-026). Wi-Fi is only on in admin mode on a release build and turns off when you exit. "Check for updates" asks the source clone's `origin` for newer releases (and, on a development build, the newest commit of its branch); "Install" runs `fieldimager-update` and restarts the device.
+
+While the repository is private, GitHub asks for a login. Save a read-only token once, as the user that owns the clone (a fine-grained token with read access to this repository's contents only):
+
+```bash
+git -C ~/FieldImager config credential.helper store
+git -C ~/FieldImager fetch origin      # type your GitHub user and the token once
+```
+
+The token is then stored in `~/.git-credentials` on the device, readable by that user only. Revoke it on GitHub when the repository becomes public or the device is retired.
 
 ## Try it on a PC
 

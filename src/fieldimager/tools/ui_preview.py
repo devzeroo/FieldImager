@@ -27,6 +27,7 @@ from fieldimager.core.pin import hash_pin
 from fieldimager.core.states import State
 from fieldimager.daemon.controller import Controller
 from fieldimager.daemon.main import SCENARIOS, sim_config
+from fieldimager.daemon.system import zones
 from fieldimager.sim.backend import SimBackend
 from fieldimager.sim.scenario import Scenario, load_scenario
 
@@ -176,8 +177,14 @@ async def calibration_flow(d: Driver, shots: list[Shot]) -> None:
     await d.start()
     shots.append(Shot("x3-not-calibrated", d.snap()))
     shots.append(Shot("pin-pad", d.snap(), {"pin": True}))
+    shots.append(Shot("clock-dialog", d.snap(), {"clock": True}))
     await d.cmd("admin_login", pin=d.scenario.admin_pin)
     shots.append(Shot("a1-admin", d.snap()))
+    await d.cmd("wifi_scan")
+    sim_password = "x" * 8  # the simulated network accepts any 8+ characters
+    await d.cmd("wifi_connect", ssid="Lab-5G", password=sim_password, security="WPA2")
+    await d.cmd("update_check")
+    shots.append(Shot("a1-network", d.snap()))
     await d.cmd("calibrate_begin")
     await d.plug("SOURCE", "stick1")
     await d.cmd("calibrate_capture")
@@ -291,6 +298,11 @@ def render(
                 item.setProperty("pinOpen", True)
             elif key == "drawer":
                 item.setProperty("drawerOpen", True)
+            elif key == "clock":
+                from PySide6.QtCore import Q_ARG, QMetaObject
+
+                dialog = window.findChild(QQuickItem, "clockDialog")
+                QMetaObject.invokeMethod(dialog, "open", Q_ARG("QVariant", zones()))
             else:
                 item.setProperty(key, value)
         _settle(app, settle)

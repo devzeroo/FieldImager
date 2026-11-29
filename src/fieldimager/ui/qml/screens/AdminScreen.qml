@@ -13,52 +13,264 @@ Screen {
     readonly property bool capturing: step === "SOURCE" || step === "TARGET"
     readonly property bool isTarget: step === "TARGET"
 
-    // Admin home
+    // Admin home: calibration, software update and Wi-Fi (FR-001A, FR-025, FR-026)
+    readonly property var wifi: admin.wifi || null
+    readonly property var update: admin.update || null
+    property string chosenSsid: ""
+    property string chosenSecurity: ""
+    property string confirmTarget: ""
+    property string homeError: ""
+    // Shows a failed command under the title instead of a toast.
+    readonly property var fail: (function () {
+        var f = function (ok, data, error) { if (!ok) screen.homeError = error.message || "Failed" }
+        f.quiet = true
+        return f
+    })()
+
     ColumnLayout {
         visible: screen.cal === null
         Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: 20
+        spacing: 16
         Hero {
             tone: "action"
             icon: "gear"
             title: "Administrator mode"
-            subtitle: "Every action here is recorded in the audit log."
+            subtitle: "Every action here is recorded in the audit log. Wi-Fi turns off when you exit."
         }
-        Panel {
+        Text {
+            visible: screen.homeError !== ""
             Layout.fillWidth: true
-            spacing: 10
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 20
-                ColumnLayout {
+            text: screen.homeError
+            color: Theme.fault
+            font.family: Theme.sans
+            font.pixelSize: 16
+            wrapMode: Text.WordWrap
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 20
+
+            ColumnLayout {
+                Layout.preferredWidth: 560
+                Layout.maximumWidth: 560
+                Layout.fillHeight: true
+                spacing: 16
+                Panel {
                     Layout.fillWidth: true
-                    spacing: 4
-                    Text {
-                        text: "Port calibration"
-                        color: Theme.text
-                        font.family: Theme.sans
-                        font.pixelSize: 22
-                        font.weight: Font.DemiBold
-                    }
-                    Text {
-                        Layout.fillWidth: true
+                    spacing: 10
+                    Title { text: "Port calibration" }
+                    Body {
                         text: "Records which physical USB port is SOURCE and which is TARGET. "
                               + "Needed after installation or when the hardware changes."
-                        color: Theme.muted
-                        font.family: Theme.sans
-                        font.pixelSize: 16
-                        wrapMode: Text.WordWrap
+                    }
+                    Btn {
+                        text: "Start calibration"
+                        icon: "usb"
+                        onClicked: { screen.homeError = ""; screen.app.call("calibrate_begin", {}) }
                     }
                 }
-                Btn {
-                    text: "Start calibration"
-                    icon: "usb"
-                    onClicked: screen.app.call("calibrate_begin", {})
+                Panel {
+                    objectName: "updatePanel"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Title { text: "Software update" }
+                    Body {
+                        text: screen.update
+                              ? "Installed " + screen.update.current
+                                + (screen.update.dev ? " · " + screen.update.branch + " @ "
+                                                       + screen.update.local : "")
+                              : "Connect to Wi-Fi, then check. The device restarts after an update; "
+                                + "PIN and calibration are kept."
+                    }
+                    Body {
+                        visible: !!screen.update && screen.update.error !== ""
+                        text: screen.update ? screen.update.error : ""
+                        color: Theme.fault
+                    }
+                    Body {
+                        visible: !!screen.update && !screen.update.error && !screen.update.running
+                                 && screen.update.available.length === 0
+                        text: "Up to date."
+                        color: Theme.ok
+                    }
+                    Repeater {
+                        model: screen.update && !screen.update.running ? screen.update.available : []
+                        Btn {
+                            required property string modelData
+                            kind: screen.confirmTarget === modelData ? "danger" : "ghost"
+                            icon: "download"
+                            text: screen.confirmTarget === modelData
+                                  ? "Tap again to install and restart"
+                                  : modelData === "dev"
+                                    ? "Update to the latest " + screen.update.branch + " ("
+                                      + screen.update.remote + ")"
+                                    : "Install " + modelData
+                            onClicked: {
+                                if (screen.confirmTarget !== modelData) {
+                                    screen.confirmTarget = modelData
+                                    return
+                                }
+                                screen.confirmTarget = ""
+                                screen.app.call("update_start", { target: modelData }, screen.fail)
+                            }
+                        }
+                    }
+                    Body {
+                        visible: !!screen.update && !!screen.update.running
+                        text: "Updating to " + (screen.update ? screen.update.target || "" : "")
+                              + "… The device restarts when it finishes. Do not unplug it."
+                        color: Theme.warn
+                    }
+                    Text {
+                        visible: !!screen.update && (screen.update.lines || []).length > 0
+                        Layout.fillWidth: true
+                        text: screen.update ? (screen.update.lines || []).join("\n") : ""
+                        color: Theme.muted
+                        font.family: Theme.mono
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    Btn {
+                        visible: !(screen.update && screen.update.running)
+                        kind: "ghost"
+                        text: "Check for updates"
+                        icon: "download"
+                        onClicked: {
+                            screen.homeError = ""
+                            screen.confirmTarget = ""
+                            screen.app.call("update_check", {}, screen.fail)
+                        }
+                    }
+                }
+                Item { Layout.fillHeight: true }
+            }
+
+            Panel {
+                objectName: "wifiPanel"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 10
+                RowLayout {
+                    Layout.fillWidth: true
+                    Title { text: "Wi-Fi"; Layout.fillWidth: true }
+                    Pill {
+                        text: !screen.wifi || !screen.wifi.radio ? "off"
+                              : screen.wifi.ssid ? "connected" : "on"
+                        tone: screen.wifi && screen.wifi.ssid ? "ok" : "mute"
+                    }
+                }
+                Body {
+                    text: !screen.wifi || !screen.wifi.radio
+                          ? "Off. Only for updates in admin mode; it turns off again when you exit."
+                          : screen.wifi.ssid ? screen.wifi.ssid + " · " + (screen.wifi.ip || "no address yet")
+                          : "On, not connected. Pick a network."
+                }
+                ListView {
+                    id: nets
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 60
+                    clip: true
+                    spacing: 4
+                    model: screen.wifi ? screen.wifi.networks || [] : []
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: nets.width
+                        height: 52
+                        radius: 10
+                        color: modelData.ssid === screen.chosenSsid ? Theme.surface2 : "transparent"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            Icon { name: "wifi"; size: 18; color: Theme.muted }
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.ssid + (modelData.in_use ? " · connected" : "")
+                                color: Theme.text
+                                font.family: Theme.sans
+                                font.pixelSize: 17
+                                elide: Text.ElideRight
+                            }
+                            Icon { visible: modelData.security !== ""; name: "lock"; size: 16; color: Theme.dim }
+                            Text {
+                                text: modelData.signal + "%"
+                                color: Theme.dim
+                                font.family: Theme.mono
+                                font.pixelSize: 14
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                screen.chosenSsid = parent.modelData.ssid
+                                screen.chosenSecurity = parent.modelData.security
+                                password.text = ""
+                            }
+                        }
+                    }
+                }
+                Field {
+                    id: password
+                    visible: screen.chosenSsid !== "" && screen.chosenSecurity !== ""
+                    label: "Password for " + screen.chosenSsid
+                    maxLength: 63
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Btn {
+                        kind: "ghost"
+                        text: screen.wifi && screen.wifi.radio ? "Scan" : "Turn on and scan"
+                        icon: "wifi"
+                        onClicked: {
+                            screen.homeError = ""
+                            screen.app.call("wifi_scan", {}, screen.fail)
+                        }
+                    }
+                    Btn {
+                        visible: !!screen.wifi && screen.wifi.radio
+                        kind: "ghost"
+                        text: "Turn off"
+                        icon: "power"
+                        onClicked: screen.app.call("wifi_off", {}, screen.fail)
+                    }
+                    Item { Layout.fillWidth: true }
+                    Btn {
+                        visible: screen.chosenSsid !== ""
+                        text: "Connect"
+                        icon: "arrow"
+                        iconRight: true
+                        onClicked: {
+                            screen.homeError = ""
+                            screen.app.call("wifi_connect", {
+                                ssid: screen.chosenSsid,
+                                password: password.text,
+                                security: screen.chosenSecurity
+                            }, function (ok, data, error) {
+                                if (ok) { screen.chosenSsid = ""; password.text = "" }
+                                else screen.homeError = error.message || "Not connected"
+                            })
+                        }
+                    }
                 }
             }
         }
-        Item { Layout.fillHeight: true }
+    }
+
+    component Title: Text {
+        color: Theme.text
+        font.family: Theme.sans
+        font.pixelSize: 22
+        font.weight: Font.DemiBold
+    }
+    component Body: Text {
+        Layout.fillWidth: true
+        color: Theme.muted
+        font.family: Theme.sans
+        font.pixelSize: 16
+        wrapMode: Text.WordWrap
     }
 
     // Wizard

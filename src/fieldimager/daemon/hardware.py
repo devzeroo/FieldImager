@@ -42,6 +42,7 @@ from fieldimager.daemon.backend import (
     VerifyResult,
 )
 from fieldimager.daemon.syscheck import SystemChecks
+from fieldimager.daemon.system import HostSystem, SystemControl
 from fieldimager.devices.calibration import (
     DeviceFile,
     PortSpec,
@@ -49,7 +50,15 @@ from fieldimager.devices.calibration import (
     save_device_file,
 )
 from fieldimager.devices.manager import DeviceManager
-from fieldimager.devices.sysfs import Disk, Identity, identity, peer_device_path, root_port_dir
+from fieldimager.devices.sysfs import (
+    DISK_NAME,
+    Disk,
+    Identity,
+    identity,
+    peer_device_path,
+    read_disk,
+    root_port_dir,
+)
 from fieldimager.health.pi import PiHealth
 from fieldimager.imaging import sinks
 from fieldimager.imaging.pipeline import (
@@ -89,8 +98,10 @@ class HardwareBackend:
         integrity_fn=evaluate,
         set_ro=blockdev.set_ro,
         get_ro=blockdev.get_ro,
+        system: SystemControl | None = None,
     ) -> None:
         self.paths = paths
+        self.system: SystemControl = system or HostSystem(paths)
         self.config = config
         self.device_file: DeviceFile = load_device_file(paths.device_json)
         self.manager = manager or DeviceManager(paths, self.device_file, set_ro=set_ro)
@@ -512,6 +523,24 @@ class HardwareBackend:
 
     # -- calibration (FR-001A) ---------------------------------------------------------------
 
+    def _empty_usb_disk(self, taken: set[str]) -> bool:
+        """A USB disk of 0 bytes on a root port (ignored by the device scan)."""
+        try:
+            names = [p.name for p in self.paths.sys.joinpath("block").iterdir()]
+        except OSError:
+            return False
+        for name in names:
+            disk = read_disk(self.paths, name) if DISK_NAME.match(name) else None
+            if (
+                disk is not None
+                and disk.size_bytes == 0
+                and disk.usb is not None
+                and disk.usb.root_port
+                and disk.usb.device not in taken
+            ):
+                return True
+        return False
+
     async def calibration_capture(self, role: Port) -> CalibrationCapture:
         if role is Port.SOURCE:
             self._captures.clear()
@@ -524,6 +553,11 @@ class HardwareBackend:
             and item.disk.usb.device not in taken
         ]
         if not candidates:
+            if self._empty_usb_disk(taken):
+                raise ValueError(
+                    "The device on this port reports no capacity (an empty case or a card "
+                    "reader without a card). Use a USB stick to calibrate the port."
+                )
             other = " (or move the first stick there)" if role is Port.TARGET else ""
             raise ValueError(f"Plug a USB stick into the {role.value} port first{other}.")
         if len(candidates) > 1:

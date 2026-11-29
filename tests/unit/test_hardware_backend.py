@@ -118,6 +118,16 @@ def test_calibration_rejects_usb2_only_ports_and_ambiguity(fake):
         asyncio.run(capture())
 
 
+@pytest.mark.req("FR-001A")
+def test_calibration_explains_an_empty_case(fake):
+    backend = backend_for(fake)
+    fake.plug("sda", "xhci-hcd.0", "usb2", "1", size=0)  # NVMe case without a usable disk
+    backend.manager.scan_once()
+    backend.manager.scan_once()
+    with pytest.raises(ValueError, match="no capacity"):
+        asyncio.run(backend.calibration_capture(Port.SOURCE))
+
+
 def calibrated_file(fake: FakeSys) -> DeviceFile:
     from fieldimager.devices.calibration import PortSpec
 
