@@ -58,6 +58,22 @@ class Loops:
                 handle.truncate(size)
         if partition:
             write_mbr(image, size)
+        if fs == "ext4":
+            # Format the backing file before it becomes a block device: a running Device
+            # Manager sets every new disk read-only (FR-002), which can race a later mkfs.
+            start = MIB if partition else 0
+            subprocess.run(
+                [
+                    "mkfs.ext4",
+                    "-q",
+                    "-F",
+                    *(["-L", label] if label else []),
+                    *("-E", f"offset={start}", str(image), f"{(size - start) // 1024}k"),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            fs = None
         node = subprocess.check_output(
             ["losetup", "--find", "--show", "--partscan", str(image)], text=True
         ).strip()
@@ -75,9 +91,7 @@ class Loops:
         # A reused loop device can keep the read-only flags of its previous life.
         for writable in dict.fromkeys((node, volume)):
             subprocess.run(["blockdev", "--setrw", writable], check=False)
-        if fs == "ext4":
-            args = ["mkfs.ext4", "-q", "-F"] + (["-L", label] if label else []) + [volume]
-        elif fs:
+        if fs:
             args = [f"mkfs.{fs}", volume]
         else:
             return node
