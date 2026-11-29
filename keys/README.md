@@ -13,3 +13,5 @@ cp ~/fieldimager-keys/release-pubkey.pem keys/
 ```
 
 Until a public key is committed, only DEV installations (`install.sh --dev`) are possible.
+
+The whole release procedure is in [docs/RELEASING.md](../docs/RELEASING.md).

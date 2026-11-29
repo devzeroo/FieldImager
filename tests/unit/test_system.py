@@ -147,6 +147,7 @@ def test_update_check_lists_newer_releases_and_the_branch_head(tmp_path):
             "bbbbbbbbbb\trefs/tags/v0.9.0",
             "cccccccccc\trefs/tags/v1.0.0",
             "dddddddddd\trefs/tags/v1.0.0^{}",
+            "ffffffffff\trefs/tags/v1.0.1",
             "eeeeeeeeee\trefs/tags/not-a-release",
         ]
     )
@@ -161,8 +162,8 @@ def test_update_check_lists_newer_releases_and_the_branch_head(tmp_path):
     )
     info = asyncio.run(HostSystem(HostPaths(tmp_path), runner).update_check(dev=True))
     assert info.error == ""
-    assert info.tags == ["v1.0.0"] and info.local == "caf0153" and info.remote == "aaaaaaa"
-    assert info.available == ["v1.0.0", "dev"]
+    assert info.tags == ["v1.0.1"] and info.local == "caf0153" and info.remote == "aaaaaaa"
+    assert info.available == ["v1.0.1", "dev"]  # v1.0.0 is the installed version
 
     denied = Runner(
         {(*git, "ls-remote"): (128, "", "fatal: could not read Username for 'https://github.com'")}

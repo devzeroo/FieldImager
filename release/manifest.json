@@ -1,0 +1,698 @@
+{
+  "binaries": [
+    "/usr/bin/ewfacquirestream",
+    "/usr/bin/ewfverify",
+    "/usr/sbin/blockdev",
+    "/usr/sbin/blkid",
+    "/usr/bin/mount",
+    "/usr/bin/umount",
+    "/usr/sbin/fsck.exfat",
+    "/usr/sbin/e2fsck",
+    "/usr/bin/cage",
+    "/usr/bin/python3"
+  ],
+  "created_at": "2026-11-29T20:08:04Z",
+  "files": [
+    {
+      "mode": "0644",
+      "path": "/etc/fieldimager/release-pubkey.pem",
+      "sha256": "826d9a62faa55221948005e7f03e13f476f2d4dc31306a234518b59f4aabdbdd"
+    },
+    {
+      "mode": "0644",
+      "path": "/etc/modprobe.d/fieldimager.conf",
+      "sha256": "cb94e145468633dc2bdf7abe266c3beee08cd7943bc27346b213499fa9598c80"
+    },
+    {
+      "mode": "0644",
+      "path": "/etc/pam.d/fieldimager-ui",
+      "sha256": "7b8bd49357534eea3775a2fe040311082781f418e7dced4f137e18361574bfa8"
+    },
+    {
+      "mode": "0644",
+      "path": "/etc/systemd/system/fieldimager-integrity.service",
+      "sha256": "59108296f7ed9def8a7c3a753f57880fdf395d94d8c28ec1c88a2b08e02e4996"
+    },
+    {
+      "mode": "0644",
+      "path": "/etc/systemd/system/fieldimager-ui.service",
+      "sha256": "5a19606d3a81c4e1542f7300c2be2866035b04dee3d0d694b1de4e447e977093"
+    },
+    {
+      "mode": "0644",
+      "path": "/etc/systemd/system/fieldimagerd.service",
+      "sha256": "007218a366468f8e8ab64b68c4907961500561f24b34bf825c0eaed137704dd7"
+    },
+    {
+      "mode": "0644",
+      "path": "/etc/tmpfiles.d/fieldimager.conf",
+      "sha256": "88802c1ebc4ef7f2368defaaccdf8e06617ea1e27387c21e8672a31a80a2ccc9"
+    },
+    {
+      "mode": "0644",
+      "path": "/etc/udev/rules.d/10-fieldimager-ro.rules",
+      "sha256": "72dfb5359ad26182a07f8c373eb93fc2d55bb8483cf6023586e748c166b764f3"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/__init__.py",
+      "sha256": "8f5e6aed1808616785ab334a2530faf380759aec9fa9d6b5bb1433c5c11d7ae3"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/audit/__init__.py",
+      "sha256": "444169fcd32b06d38a0837df73548938fb89a8ce111dea68affefc01d35985a4"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/audit/chain.py",
+      "sha256": "191ae13ebf291298fc57f4427a093320bae821c08a0cc6862384ca96dd6f7cae"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/audit/events.py",
+      "sha256": "232e6ec5e651fec9bd09c143c2e9d6a702d5e13832876f00d86a125148519396"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/audit/log.py",
+      "sha256": "f24db9b540650b2fbc8c23fe03fc60df1e238fdd3a66022eb91b2440d691bd32"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/audit/verify.py",
+      "sha256": "6e8c616d7e78d0303409f9127884dc04005840a9e2e8423cfc273ffead0562a0"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/__init__.py",
+      "sha256": "a5a81a3f522a2af835507045e9e5cde0b1b66602a7466128983d0d98fd22c149"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/clock.py",
+      "sha256": "9cea835c8a6c62b4f9c10d150bbc2e72e7f317e949528db4c9e82949885ccda8"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/config.py",
+      "sha256": "5e7373fb3fe2bc7a318907d29c4a018840ec08b365bcf44c65e3861b28c0ae2b"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/errors.py",
+      "sha256": "22858081b8a32fe406e2969f60b7580449171068ae08490ede95a20d24621a3a"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/ids.py",
+      "sha256": "9ed65f37ffb87843593ef97e7067e1a956f87e5de013d2a604999827a8ad5a68"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/model.py",
+      "sha256": "e8a57013f0f11e811b944d17aa8907901d1a85d679aba9e2d9b3f1b90dd0a611"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/paths.py",
+      "sha256": "251a555090dca2cc417bf91789dcd1f39e3a3409ea037b1262f22d3be5908696"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/pin.py",
+      "sha256": "a4d910e48345d3154e9ac2ef065b1f0eab5b436e100833530e978c8440adf012"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/protocol.py",
+      "sha256": "5da9a1f1af5b46a0338349a79208b548632548fbf659bacadc9e67cd7f980efa"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/core/states.py",
+      "sha256": "a2699793f44b179311291b7179c4042b3888d3bb491eda5122228130ae12d572"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/__init__.py",
+      "sha256": "761ffc5ed053aa4f7470816102383efe8dc04a6af4f32b5d7ce464a5035360d9"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/__main__.py",
+      "sha256": "f9ea399e3004b82ef025624749c429104ed9abaf16cd2d0bf2c445353ea9888c"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/backend.py",
+      "sha256": "8192cf917236c1e1cfd66ce9432c4fed100d122c36b38290d9f956426d0dff84"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/controller.py",
+      "sha256": "d8f6c6d1c314b3735cd83b3872177e2589af9772ee30ccd9bd2bb4a7cd32c536"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/hardware.py",
+      "sha256": "a9e6628d1989eef2a1b556948cc532b860eb2b413d4eaa15792fcc5c86eabf53"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/machine.py",
+      "sha256": "9ac1cbefb1d0faaba9c2b56b554964c8adc194eb5184c8b4b6aac90f0be4ee4c"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/main.py",
+      "sha256": "45a2bb1492042ed205884888de08af833299a055d9a1f82da720ae0ee22f43d7"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/policy.py",
+      "sha256": "abcc028fda61f884983321cb90650658f5759b550a4fe834c07d5b28dde27a66"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/server.py",
+      "sha256": "a8dfcf03a100603d3822b4567317ebf47a28647e4d82a1e34163d295c420a39e"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/syscheck.py",
+      "sha256": "c792831e637f8f9954a7c1fa0f2a1110fc3ac058a379df514e7e9fa2973060b6"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/daemon/system.py",
+      "sha256": "51ff8c71cf44d1f75c2de1e627fe9b7b1c5247c80279225bff5493248d5a720d"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/devices/__init__.py",
+      "sha256": "c53e593456c1f5d44d9c3460ed9c894eb071a07e29622149ad6c2687d7fc3d5c"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/devices/blkid.py",
+      "sha256": "3a0736432996483538cb242b5fd8f0b5042f00e1a8601d71accfb8d8a2038f44"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/devices/calibration.py",
+      "sha256": "afa92bf7df51c781f3c36c89e5be057900ccd068dc8883ff4f98a02d40e9afc6"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/devices/manager.py",
+      "sha256": "62d8e8af33495a1ac065728c22bfcb299df05a0a24482bf7a36ccd92244155d9"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/devices/sysfs.py",
+      "sha256": "2242cdb6d10c8d390004226bbc08a64e4b5275cfc00bac90d1db42125ef3053f"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/health/__init__.py",
+      "sha256": "10e08f3e451ea5e1b9d3a7eba9eeb8ab988edfa3c2be3428f655993bade64d60"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/health/pi.py",
+      "sha256": "d78ca22ac3dea1cd2b8cb52cd5cccae3937848ac08ccf500ba755b4317ebf295"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/imaging/__init__.py",
+      "sha256": "cdb95768b7b7b2b60088ae1c79b031f13c4edac04c34363144063ace31d97b4c"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/imaging/pipeline.py",
+      "sha256": "27e2c153ab7aa4a006043f24bf6d37be9dc34aa5c87d3b5e5b701bee3274be43"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/imaging/sinks.py",
+      "sha256": "01f47fde9ee401e356e4f189f1636311fe43fc4627a33beacd70ebea13d23e30"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/integrity/__init__.py",
+      "sha256": "1513d50711965e3e976e4e886dbce2d7c420ae18ffd3453628f0149c367acf7b"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/integrity/layout.py",
+      "sha256": "c7ecb23580cc8cfd8bb60e07cbeba4158a741917725e8890cb0107bc4929200f"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/integrity/manifest.py",
+      "sha256": "9c03413a6b210655d4250f8402edf55acc05a38bcf0d7da09e76479924fa4a49"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/integrity/service.py",
+      "sha256": "5308b12533c62cee618c12d6025ba127df80b3b4638a339d459d74ba72415a4f"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/protection/__init__.py",
+      "sha256": "260542fbb9b4252722f76169584449e5be27de039b14ba91c91a559fd4340034"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/protection/blockdev.py",
+      "sha256": "e41e495034b2b3f096cd319424c25ed888fae24166cc95aa95e8c032dcd5b5e7"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/protection/mounts.py",
+      "sha256": "0e4a06c5b875ff71378b2e9cf74baebd8c5fbebcbd54e3b2c66d784dfc9f1ad2"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/protection/source.py",
+      "sha256": "92751f32f3eb789d6f1a6497892571411428a469bc17fe49eb53929cb5bd5a2b"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/protection/target.py",
+      "sha256": "bb3693a924a9f9f22f0cb9adc371d0f5d6152cf7d80391c3b664f26f5ebb907d"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/report/__init__.py",
+      "sha256": "a4c964fa91ae919a2d5097735e3820a8e7c914122c0b752e27b50d92f8f1deff"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/report/pdf.py",
+      "sha256": "c4247d4535024d707a627567f92d21d69f128d34b5fbc2c6a4c166e238e25e73"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/report/session.py",
+      "sha256": "51204e7867b054d86a609b611a31968b611449990eaaa57b65ea317bc1c802a7"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/sim/__init__.py",
+      "sha256": "76a220f38f1f9f904ee00aca5c67e43c555af0a9bb282f43ed6b38e05114afe6"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/sim/backend.py",
+      "sha256": "7d6fc0e58fa8b15e82b4afd9328275dda266c76f0324c92fd6ece4277184c642"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/sim/scenario.py",
+      "sha256": "3dc82530233e59d84da95c225764dc0051488afe6961f6d8fb70de7733e24727"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/tools/__init__.py",
+      "sha256": "11ed729243a071eef37e1a8df4289dddbbe82505d72ec1bb38e0b26b76dcde93"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/tools/admin.py",
+      "sha256": "c0df1209e151a12a0caf3866e48728adab706e13bea7fa0b08f8bb83c6d61299"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/tools/deploy.py",
+      "sha256": "b5bef870925e3ed1e2643335a7084fb3b96522278d13f64dd9862155976eba4b"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/tools/release.py",
+      "sha256": "0480d8961a1dbb8bce6b7b19793976bbf8fefdb3f9bd6e211d222036b3f5755c"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/tools/ui_preview.py",
+      "sha256": "25bd17d67566604634a1d60bca9b77c3fc4dfdb4870e6167deb1d98bd473d276"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/tools/verify_log.py",
+      "sha256": "ece7471a45a212d9d489e0da5e41700abd0020ea0eaad99f8fce02f8a665bafe"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/__init__.py",
+      "sha256": "0a0dce4f38d0f3a567d73fbe24bda5f0dff5cf297413fd528a0721e7fb0a7698"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/__main__.py",
+      "sha256": "9ddff65553a846bd461673627e70d34ba812d4f61f0fa24879fbec1bfadcc659"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/app.py",
+      "sha256": "53dbbc544584bd73c551ce42c329643585c49da229ae2b4661bdbb2ead26b4cd"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/client.py",
+      "sha256": "545af1fca9b9d501333babdfc735a8d0c9996cb44a01a05e061ae17a1333a3fd"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/Main.qml",
+      "sha256": "5ea2001df2ef35c8134776e87931732137e683a4a67d1bf4d7ac06bef28e557c"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Btn.qml",
+      "sha256": "235b5fb006b2b36341628f6de95c497af57290c50bc04c11f933d015ef1fcffc"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Cap.qml",
+      "sha256": "2d8b0e33f4dc47c7e9eee5be6ced080e0bbe07f18151e1c7067863bfc7b6c0c5"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/CheckList.qml",
+      "sha256": "fed4887600f6df5b7f2380cc0c8d734cf873bbdcaacf10fe45bc64870d2fcddf"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/CheckRow.qml",
+      "sha256": "b9846f9eb8d5f2660c2a164d2f94d8e0dbcbca3b293295c24fd050619641956f"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Chip.qml",
+      "sha256": "cd9c85a80e046a3132369cbde7b336ff57f0719e7c24c2f0dddd28054ccfa6e1"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/ClockDialog.qml",
+      "sha256": "4d5d447978309e2457ec80f4d9211243e41eb61218bf21f487240d5c8c16fbcb"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/DevBand.qml",
+      "sha256": "d4c179d2f456d31bd46846aed3b4c7b50534a5ebd49d56aaaa7c025737f35c79"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Field.qml",
+      "sha256": "d366f385f789df3500e1d8997637ce3b9b679f7d9f5cdc0d3e3f2046aaa649da"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Fmt.js",
+      "sha256": "00c840d229db06ca3dbe6836c8e9f591810f702e5c9e8beda995e80986b5158e"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/FormatCard.qml",
+      "sha256": "c1cc517ee4cc5770ff3ed9bfe761391dc402fcd5389306c016406c21007ef2b4"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/HashView.qml",
+      "sha256": "749def0fb10960ddfb75aeee6475ccf0c42961c6c1d80f1b65026a1d49f5888b"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Hero.qml",
+      "sha256": "4a29f6d8468588f6f0bf3c58e5c504e89ed34ff7e010fcc681cf1b1c8bd6a899"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Hint.qml",
+      "sha256": "d2c47f91046896eaa90ae3796f31899dc9fbd4b18efc691de877dfb1e3e4e702"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/HoldButton.qml",
+      "sha256": "cda70cf6a4cb988dcd66bad086f7e7735cbb5bcfd5e5ff406eb49a12240ca6eb"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Icon.qml",
+      "sha256": "b38d2e0f35dd2b4c70d1fc6b56225715ce71f3a400d2b1ba13398e4b00ae7897"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/KeyValue.qml",
+      "sha256": "e0a248e2d7e31a69e2308ce11e594c0228d885e9bbfc499db17f54548e3f9ece"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Keyboard.qml",
+      "sha256": "071f9bf07385d33d41960b7e48112901d9d3002dcd49ef132124a569f4fa4ce4"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Logo.qml",
+      "sha256": "af0e293c614248f4a1c5a01acb7d1b49dd646a575c0792fdd30b568aed8ebe28"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/PTag.qml",
+      "sha256": "012ba10fd7f2f6389e1518d67365f74b2972bf58db4c16c518fb451efc6be66d"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Panel.qml",
+      "sha256": "83c9f0ac777ad05f016fefc37d3b812ea4a9f9ba5719845d23d3d650861a3fd7"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/PanelArt.qml",
+      "sha256": "45e104c6b59dbf65aa236fd0dc9154ceec482f50b711eb7e8a1cfda8a0f11c6f"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Pill.qml",
+      "sha256": "aaae53babdbdae03ae483ceace80900a3b5dc98930f944cc4333796de13fd0fe"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/PinPad.qml",
+      "sha256": "1da27353a53b685634a783ac0906b6d93a569aeb61bd30573fc0fe90552a1557"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/PortCard.qml",
+      "sha256": "45dab8974d78818f94b1b39e3271f830e42fe59017ed5d683a21e3a74b6871c2"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/PortRail.qml",
+      "sha256": "12403f9fd6ae906e12cf53408875703c0bcd21736ddb0df2d54c0a5891a8d36a"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/ProgressBar.qml",
+      "sha256": "647626e2ce485df2d088f7f1f2f0f188ef3d34fbfc6a3e18b0d6ec2b509338bf"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Screen.qml",
+      "sha256": "7af7a6601d6a32a9e382c09d903efbb62565965819528ae5586485445d7b8fe6"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Segmented.qml",
+      "sha256": "7c872eb2ae6609654c78d420d5b3934292be6c65c599099b2b6a50e7f0747e81"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/SimDrawer.qml",
+      "sha256": "d532d1181f0f6facb636a8c671842688b03882d70e73ac1dabc3e353c99154dc"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/SpeedChart.qml",
+      "sha256": "615d3b3cb3f15e467be6cd23a7598506c4189ea973761bcd90daf590b74fac5b"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Stat.qml",
+      "sha256": "f6d63db3f81fcf1a98a9cc2f2a88e9b93ede4e7558454548b6bbfa11bbfc346b"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Steps.qml",
+      "sha256": "db8c3fb37724af5e3ca33826e881610f4f48739df6c11d1028c4fe086b46262d"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Toast.qml",
+      "sha256": "26a11a9beb4fbf91c79f71822fb0558d6801e1d585811ded53e1733937f2e921"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Toggle.qml",
+      "sha256": "222118a8a17354b11b3a0bea6417ee66f1249f110751c5e41751b22b66ee88ed"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/TopBar.qml",
+      "sha256": "670aa49f95bf9d69a7a4e102be36929e1645c7736c9e83eeacbd42c7bee91925"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/AcquisitionScreen.qml",
+      "sha256": "4a36fd204331437e32e0f1f6dc85c03c319c3549ebd56a638b17c5a8ac93ba74"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/AdminScreen.qml",
+      "sha256": "ae8862eae973613fac63a3c426886f9cef01277a27356d8d2e846fd4bb2095ec"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/BootScreen.qml",
+      "sha256": "43b193bdf06e1d65da4e7535a86dfec6b9b5b835ee934cf242da1467fe0872af"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/CompleteScreen.qml",
+      "sha256": "92dd17e5c19ba5a78ee44c21945a79ee0d1620dec35b26c8b9052ec778fe6830"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/FaultScreen.qml",
+      "sha256": "500991dbcdded598bfe2edfb60632d0ac624248f7ebd2e1d5b11ac17acfbed79"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/OptionsScreen.qml",
+      "sha256": "dc812d23172d13db5c0757b46dd3b7354fec8a7a9789693fe2b243f79ffd56ae"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/PrecheckScreen.qml",
+      "sha256": "c0a89d8f47fae852254d7b5cf60203bd931e664887e1122fe6d2223f7345046e"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/ReviewScreen.qml",
+      "sha256": "653106fa4799c54220c59ae4515f58db5269679c038b53c21697352458d69177"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/SourceScreen.qml",
+      "sha256": "0fd63a737a79226668fff1aaae4ceedb40c9563381e85c8e3e162b8b21809bfd"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/StoppedScreen.qml",
+      "sha256": "292d6a8c0b45e5e22b7e3e8a742f4e1825650ce0d4a68f5c4bf6c3b0c13d0a25"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/TargetScreen.qml",
+      "sha256": "07e43249d088340a41f3532ffd134241de12b71b45e0c9d52fc692a2264bffb4"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/TopologyScreen.qml",
+      "sha256": "b45585744ffdec830e116145e651517d4eb546e0ebb0460d85ab2040f5b6ae17"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/UntrustedScreen.qml",
+      "sha256": "d5c26741ae986a1a0aee6d7b4d060f76817cb8098c482d11a407e113eba7c7a3"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/theme/Theme.qml",
+      "sha256": "773fb4237856095a54062e440839248863fa25f5c063dafd7adb5dc75f245737"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/lib/fieldimager/ui/qml/theme/qmldir",
+      "sha256": "8a9e1301a00c98c76b795513d7ea8f550f6c16b5c3ab662b40e158412009f546"
+    },
+    {
+      "mode": "0755",
+      "path": "/opt/fieldimager/scripts/install.sh",
+      "sha256": "3773f99262e27d3b691b48714529fc2580222bbdef8e1d306374c324a51f7c6c"
+    },
+    {
+      "mode": "0755",
+      "path": "/opt/fieldimager/scripts/uninstall.sh",
+      "sha256": "c236972f2bd97cb7fa2600258aa22ecb6b259dbbab03ba2c7822d8a1576da185"
+    },
+    {
+      "mode": "0755",
+      "path": "/opt/fieldimager/scripts/update.sh",
+      "sha256": "189ac16f0911cde18242a8bbc277bc16255825e8d3fe51bdea92e17fd4e87ff7"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/system/fieldimager.toml.default",
+      "sha256": "90b4f4c5a00da40a2422f658a0cdc070e742cf5fedc85e326439efb1e0a3200f"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/system/forbidden-packages.txt",
+      "sha256": "48f40595cc2e40d5fbf402100ee4a627052aa0e1be252bbbf70fc261e1240cd2"
+    },
+    {
+      "mode": "0644",
+      "path": "/opt/fieldimager/system/packages.txt",
+      "sha256": "fa224bec0c43e8e12ef1326331efdc1b85c26bc465079593e309d1113043d934"
+    },
+    {
+      "mode": "0755",
+      "path": "/usr/local/bin/fieldimager-verify-log",
+      "sha256": "3434db2b5e706c0b2931c3d7d8a74b503c9d3385a3258bd11cbaa30c40a2dae4"
+    },
+    {
+      "mode": "0755",
+      "path": "/usr/local/sbin/fieldimager-admin",
+      "sha256": "d9b949285aa6b9cf15453bb16cc0218668d1d20d6c94042aa0170281ddd3a33e"
+    },
+    {
+      "mode": "0755",
+      "path": "/usr/local/sbin/fieldimager-update",
+      "sha256": "b074212760667d9d6bfe2d3fb80af250a8226b2f7df2cdc88ff3dbcc5ae67f73"
+    }
+  ],
+  "git_commit": "ced0674d9cc9e7ee56f6a616f3072f2d5773077d",
+  "hash_alg": "sha256",
+  "mode": "release",
+  "packages": {
+    "cage": "",
+    "e2fsprogs": "",
+    "ewf-tools": "",
+    "exfatprogs": "",
+    "fonts-ibm-plex": "",
+    "python3": "",
+    "python3-cryptography": "",
+    "python3-pyside6.qtcore": "",
+    "python3-pyside6.qtgui": "",
+    "python3-pyside6.qtnetwork": "",
+    "python3-pyside6.qtqml": "",
+    "python3-pyside6.qtquick": "",
+    "qml6-module-qtqml-workerscript": "",
+    "qml6-module-qtquick": "",
+    "qml6-module-qtquick-controls": "",
+    "qml6-module-qtquick-layouts": "",
+    "qml6-module-qtquick-shapes": "",
+    "qml6-module-qtquick-templates": "",
+    "qml6-module-qtquick-virtualkeyboard": "",
+    "qml6-module-qtquick-window": "",
+    "qt6-virtualkeyboard-plugin": "",
+    "qt6-wayland": "",
+    "util-linux": ""
+  },
+  "product": "FieldImager",
+  "schema": 1,
+  "version": "1.0.0"
+}

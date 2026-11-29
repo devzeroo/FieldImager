@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fieldimager"
-version = "1.0.0.dev0"
+version = "1.0.0"
 description = "Experimental forensic acquisition appliance for the Raspberry Pi 5"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -4,20 +4,24 @@
 #   sudo ./scripts/install.sh            # a signed release tag (git checkout vX.Y.Z first)
 #   sudo ./scripts/install.sh --dev      # the current checkout, unsigned (DEV build)
 #
-# Options: --dev (implies --keep-ssh), --keep-ssh, --no-pin (set it later with
-# 'sudo fieldimager-admin set-pin'). Idempotent: run it again to repair or update.
+# Options: --dev (implies --keep-ssh), --keep-ssh, --no-ssh, --no-pin (set it later with
+# 'sudo fieldimager-admin set-pin'). --keep-ssh and --no-ssh are remembered in
+# /etc/fieldimager/keep-ssh, so later updates (also from the touch screen) keep the choice.
+# Idempotent: run it again to repair or update.
 # Stops at the first error with a message.
 set -euo pipefail
 
 DEV=0
 KEEP_SSH=0
+SSH_CHOICE=""   # keep, off, or empty: follow the remembered choice
 ASK_PIN=1
 for arg in "$@"; do
   case "$arg" in
     --dev) DEV=1; KEEP_SSH=1 ;;
-    --keep-ssh) KEEP_SSH=1 ;;
+    --keep-ssh) SSH_CHOICE=keep ;;
+    --no-ssh) SSH_CHOICE=off ;;
     --no-pin) ASK_PIN=0 ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) echo "install.sh: unknown option $arg" >&2; exit 2 ;;
   esac
 done
@@ -138,11 +142,18 @@ installed_py fieldimager.integrity.service reseal
 installed_py fieldimager.integrity.service check
 
 step "10/10 Network services"
+SSH_MARK=/etc/fieldimager/keep-ssh
+case "$SSH_CHOICE" in
+  keep) install -m 0644 /dev/null "$SSH_MARK"; KEEP_SSH=1 ;;
+  off) rm -f "$SSH_MARK"; KEEP_SSH=0 ;;
+  *) if [ -e "$SSH_MARK" ]; then KEEP_SSH=1; fi ;;
+esac
 if [ "$KEEP_SSH" -eq 0 ]; then
   systemctl disable --now ssh.service ssh.socket 2>/dev/null || true
   echo "   SSH disabled (SR-015). Reinstall with --keep-ssh to keep it."
 else
-  echo "   SSH kept"
+  systemctl enable --now ssh.service 2>/dev/null || true
+  echo "   SSH kept$([ -e "$SSH_MARK" ] && echo ' (remembered for updates; --no-ssh turns it off)')"
 fi
 
 printf '\nFieldImager is installed. Reboot to start the appliance: sudo reboot\n'
