@@ -18,7 +18,25 @@ Experimental, portable digital media acquisition appliance (not for court-grade 
 
 ## Status
 
-Milestone **M0 (Foundation)** is in progress (SDD §25): repository layout, CI, core types and configuration, the event catalog, the chained audit log and its verifier. Device handling, acquisition and the UI come in M1 to M3. Installation on the Pi will be through `git clone` + `scripts/install.sh` (see SDD §20).
+Milestones **M0 (Foundation)** and **M1 (Simulation + UI)** are done (SDD §25). The daemon with its state machine, the socket protocol, the simulation backend and the touch UI with every screen run on a regular Linux PC. Device handling and protection (M2), real acquisition (M3) and installation on the Pi (M4) come next; until then the daemon only runs in simulation mode. Installation on the Pi will be through `git clone` + `scripts/install.sh` (see SDD §20).
+
+## Try it on a PC
+
+Needs Python 3.11+ and PySide6 (`pip install PySide6-Essentials`, or `python3-pyside6.qtquick` and the `qml6-module-*` packages from apt). Nothing needs root.
+
+```bash
+scripts/dev-run.sh                                   # happy path scenario
+scripts/dev-run.sh sim/scenarios/untrusted.toml      # or any scenario in sim/scenarios
+SIZE=1920x1200 scripts/dev-run.sh                    # the device's native resolution
+```
+
+Tap the amber **SIMULATION** band under the top bar to plug and unplug simulated media, inject a protection violation or change the temperature. The admin PIN of each scenario is in its file (default `1234`); open the admin login from the "ports not calibrated" screen or with a 3 s press on the logo. Session logs go to `~/.local/state/fieldimager-sim/sessions`.
+
+To look at every screen without clicking through, render them offscreen from real simulation snapshots:
+
+```bash
+PYTHONPATH=src python3 -m fieldimager.tools.ui_preview --out build/ui-preview   # add --scale 1.5 for 1920x1200
+```
 
 ## Development
 
@@ -26,7 +44,7 @@ Python 3.11 or newer. The device installs nothing from PyPI; the development too
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]"      # includes PySide6-Essentials for the UI tests
 ruff check . && ruff format --check .
 pytest --cov=fieldimager --traceability docs/traceability.md
 ```

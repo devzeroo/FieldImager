@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import hashlib
+import math
 import time
 from pathlib import Path
 
@@ -126,9 +127,15 @@ class SimBackend:
         files_ok = s.integrity != "UNTRUSTED" or not s.integrity_file
         signature_ok = s.integrity != "UNTRUSTED" or bool(s.integrity_file)
         checks = (
-            Check("CHK-001", "Manifest signature", _ok(signature_ok), "Ed25519 valid"
-                  if signature_ok else "invalid"),
-            Check("CHK-001", "Protected files", _ok(files_ok), "214/214" if files_ok else "213/214"),
+            Check(
+                "CHK-001",
+                "Manifest signature",
+                _ok(signature_ok),
+                "Ed25519 valid" if signature_ok else "invalid",
+            ),
+            Check(
+                "CHK-001", "Protected files", _ok(files_ok), "214/214" if files_ok else "213/214"
+            ),
             Check("CHK-002", "Device seal", OK, "valid"),
         )
         details = {}
@@ -139,7 +146,8 @@ class SimBackend:
                 "found": "b71c44e09a2f1d83" + "0" * 48,
             }
         reason = s.integrity_reason or (
-            "A protected file does not match the signed release." if s.integrity == "UNTRUSTED"
+            "A protected file does not match the signed release."
+            if s.integrity == "UNTRUSTED"
             else ""
         )
         return IntegrityResult(s.integrity, __version__, checks, reason, details)
@@ -154,7 +162,7 @@ class SimBackend:
         src_free = Port.SOURCE not in self._plugged
         tgt_free = Port.TARGET not in self._plugged
         software = [
-            Check("CHK-001", "Manifest signature", OK, "Ed25519 ✓" if not dev else "dev build"),
+            Check("CHK-001", "Manifest signature", OK, "Ed25519 valid" if not dev else "dev build"),
             Check("CHK-001", "Protected files", OK, "214/214"),
             Check("CHK-002", "Device seal", OK, "valid"),
             Check("CHK-011", "E01 tools", OK, "ewf-tools 20140816"),
@@ -169,20 +177,44 @@ class SimBackend:
             Check("CHK-015", "Desktop mode", OK, "off"),
         ]
         ports = [
-            Check("CHK-008", "Calibrated topology", _ok(topo_ok),
-                  "matches" if topo_ok else "TARGET port not found"),
-            Check("CHK-007", "SOURCE", _ok(src_free), "USB 3 · free" if src_free
-                  else "remove the media", "Remove the media and tap Retry."),
-            Check("CHK-007", "TARGET", _ok(tgt_free), "USB 3 · free" if tgt_free
-                  else "remove the media", "Remove the media and tap Retry."),
+            Check(
+                "CHK-008",
+                "Calibrated topology",
+                _ok(topo_ok),
+                "matches" if topo_ok else "TARGET port not found",
+            ),
+            Check(
+                "CHK-007",
+                "SOURCE",
+                _ok(src_free),
+                "USB 3 · free" if src_free else "remove the media",
+                "Remove the media and tap Retry.",
+            ),
+            Check(
+                "CHK-007",
+                "TARGET",
+                _ok(tgt_free),
+                "USB 3 · free" if tgt_free else "remove the media",
+                "Remove the media and tap Retry.",
+            ),
         ]
         power_ok = s.supply == "5 A" and not s.undervoltage
         temp_ok = self.temp_c < 70 and s.fan
         hardware = [
-            Check("CHK-012", "Power supply", OK if power_ok else WARN,
-                  s.supply if not s.undervoltage else "undervoltage", blocking=False),
-            Check("CHK-013", "Temperature", OK if temp_ok else WARN,
-                  f"{self.temp_c:.0f} °C" + ("" if s.fan else " · no fan"), blocking=False),
+            Check(
+                "CHK-012",
+                "Power supply",
+                OK if power_ok else WARN,
+                s.supply if not s.undervoltage else "undervoltage",
+                blocking=False,
+            ),
+            Check(
+                "CHK-013",
+                "Temperature",
+                OK if temp_ok else WARN,
+                f"{self.temp_c:.0f} °C" + ("" if s.fan else " · no fan"),
+                blocking=False,
+            ),
             Check("CHK-009", "Internal storage", OK, "52.1 GB free"),
         ]
         return [
@@ -239,11 +271,23 @@ class SimBackend:
         bad_ranges: list[tuple[int, int]] = []
         pending = sorted(source.bad_sectors)
         sector = plan.source.logical_sector
+        # The note stands in for the image file, so an early stop leaves a partial file.
+        name = plan.base_name + (".E01" if plan.image_format == "E01" else ".dd")
+        plan.target_dir.mkdir(parents=True, exist_ok=True)
+        note = plan.target_dir / f"{name}.SIMULATED.txt"
+        note.write_text(
+            "FieldImager simulation: no real image was written.\n"
+            f"Source: {plan.source.model} {plan.source.serial} ({total} bytes)\n",
+            encoding="utf-8",
+        )
+        tick = 0
         while done < total:
             if abort.is_set():
                 raise asyncio.CancelledError
             await asyncio.sleep(TICK_S)
-            done = min(total, done + int(rate * TICK_S * s.time_scale))
+            tick += 1
+            now_rate = rate * _wobble(tick)
+            done = min(total, done + int(now_rate * TICK_S * s.time_scale))
             while pending and pending[0][0] * sector <= done:
                 lba, count = pending.pop(0)
                 bad += count
@@ -256,15 +300,7 @@ class SimBackend:
                     )
             if 0 <= s.write_error_at <= done / total:
                 raise AcquisitionFailure("WRITE_ERROR", "the target refused a write (simulated)")
-            progress(Progress("reading", done, total, rate, bad))
-        name = plan.base_name + (".E01" if plan.image_format == "E01" else ".dd")
-        plan.target_dir.mkdir(parents=True, exist_ok=True)
-        note = plan.target_dir / f"{name}.SIMULATED.txt"
-        note.write_text(
-            "FieldImager simulation: no real image was written.\n"
-            f"Source: {plan.source.model} {plan.source.serial} ({total} bytes)\n",
-            encoding="utf-8",
-        )
+            progress(Progress("reading", done, total, now_rate, bad))
         seed = f"{plan.source.serial}:{total}".encode()
         segments = 1 if plan.image_format == "RAW" else max(1, -(-total // plan.segment_bytes))
         return ReadResult(
@@ -289,11 +325,23 @@ class SimBackend:
         total = plan.source.size_bytes
         rate = s.verify_rate_mbps * 1e6
         done = 0
+        # The note stands in for the image file, so an early stop leaves a partial file.
+        name = plan.base_name + (".E01" if plan.image_format == "E01" else ".dd")
+        plan.target_dir.mkdir(parents=True, exist_ok=True)
+        note = plan.target_dir / f"{name}.SIMULATED.txt"
+        note.write_text(
+            "FieldImager simulation: no real image was written.\n"
+            f"Source: {plan.source.model} {plan.source.serial} ({total} bytes)\n",
+            encoding="utf-8",
+        )
+        tick = 0
         while done < total:
             if abort.is_set():
                 raise asyncio.CancelledError
             await asyncio.sleep(TICK_S)
-            done = min(total, done + int(rate * TICK_S * s.time_scale))
+            tick += 1
+            now_rate = rate * _wobble(tick)
+            done = min(total, done + int(now_rate * TICK_S * s.time_scale))
             progress(Progress("verifying", done, total, rate, read.bad_sectors))
         sha = read.sha256
         if s.verify_mismatch:
@@ -304,8 +352,11 @@ class SimBackend:
     async def health(self) -> HealthSample:
         s = self.scenario
         return HealthSample(
-            temp_c=self.temp_c, undervoltage=s.undervoltage, throttled=False,
-            supply=s.supply, fan=s.fan,
+            temp_c=self.temp_c,
+            undervoltage=s.undervoltage,
+            throttled=False,
+            supply=s.supply,
+            fan=s.fan,
         )
 
     async def calibration_capture(self, role: Port) -> CalibrationCapture:
@@ -330,6 +381,11 @@ class SimBackend:
             for i, p in enumerate(device.info.partitions, start=1)
         )
         return dataclasses.replace(device.info, node=node, id_path=ID_PATHS[port], partitions=parts)
+
+
+def _wobble(tick: int) -> float:
+    """Deterministic speed variation (about ±6 %) so the S6 chart looks like a real drive."""
+    return 1.0 + 0.04 * math.sin(tick * 0.37) + 0.02 * math.sin(tick * 1.91)
 
 
 def _ok(flag: bool) -> CheckStatus:

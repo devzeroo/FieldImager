@@ -30,15 +30,18 @@ TARGET = {
     "serial": "WX12A3456789",
     "size": 2000398934016,
     "free": 1820000000000,
-    "partitions": [{"name": "sdb1", "fs": "exfat", "label": "TargetMedia",
-                    "size": 2000397885440}],
+    "partitions": [{"name": "sdb1", "fs": "exfat", "label": "TargetMedia", "size": 2000397885440}],
 }
 OPTIONS = {"case": "2026-0412", "evidence": "EV-03", "operator": "D. Oliveira"}
 
 
 class Harness:
-    def __init__(self, tmp: Path, scenario: dict[str, Any] | None = None,
-                 devices: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self,
+        tmp: Path,
+        scenario: dict[str, Any] | None = None,
+        devices: list[dict[str, Any]] | None = None,
+    ) -> None:
         head = {"name": "test", "time_scale": 1e6, **(scenario or {})}
         self.scenario = parse_scenario(
             {"scenario": head, "device": devices if devices is not None else [SOURCE, TARGET]}
