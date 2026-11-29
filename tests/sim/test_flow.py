@@ -59,6 +59,29 @@ def test_happy_path_to_ejected_and_new_session(tmp_path):
 
 
 @pytest.mark.req("FR-019")
+def test_removing_media_in_precheck_clears_chk_007_without_retry(tmp_path):
+    async def main():
+        h = Harness(tmp_path)
+        await h.start()
+        await h.plug("SOURCE", "t7")
+        await h.plug("TARGET", "passport")
+
+        def port_checks():
+            groups = h.controller.snapshot()["checks"]["groups"]
+            return [i["status"] for g in groups for i in g["items"] if i["id"] == "CHK-007"]
+
+        assert port_checks() == ["fail", "fail"]
+        await h.unplug("SOURCE")
+        await h.unplug("TARGET")
+        assert port_checks() == ["ok", "ok"]
+        await h.cmd("confirm_clock", confirmed=True)
+        assert h.state is S.WAIT_SOURCE
+        await h.stop()
+
+    run(main())
+
+
+@pytest.mark.req("FR-019")
 def test_precheck_needs_the_clock_confirmation(tmp_path):
     async def main():
         h = Harness(tmp_path)
@@ -126,6 +149,30 @@ def test_rejected_target_stays_read_only_and_can_be_replaced(tmp_path):
         assert any("TargetMedia" in step for step in target["fix"])
         await h.unplug("TARGET", S.WAIT_TARGET)
         await h.plug("TARGET", "passport", S.ACQUISITION_OPTIONS)
+        await h.stop()
+
+    run(main())
+
+
+@pytest.mark.req("FR-001C", "FR-005", "FR-006")
+def test_an_empty_case_is_shown_with_its_reason_on_either_port(tmp_path):
+    empty = {"id": "ugreen", "model": "RTL9220", "serial": "0132", "size": 0, "partitions": []}
+
+    async def main():
+        h = Harness(tmp_path, devices=[SOURCE, empty])
+        await h.to_wait_source()
+        # SOURCE: nothing to acquire, so it stays read-only and the screen says why.
+        await h.plug("SOURCE", "ugreen")
+        assert h.state is S.WAIT_SOURCE
+        assert "no capacity" in h.controller.alert["text"]
+        await h.unplug("SOURCE")
+        # TARGET: rejected with the reason instead of looking undetected.
+        await h.plug("SOURCE", "t7", S.WAIT_TARGET)
+        await h.plug("TARGET", "ugreen", S.TARGET_REJECTED)
+        target = h.controller.snapshot()["target"]
+        failed = {c["id"]: c["value"] for c in target["checks"] if c["status"] == "fail"}
+        assert failed == {"TGT_MEDIUM": "0 bytes · no drive"}
+        assert "no capacity" in target["fix"][0]
         await h.stop()
 
     run(main())

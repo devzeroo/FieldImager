@@ -28,7 +28,7 @@ Screen {
         subtitle: screen.checking ? "Applying read-only and checking every partition."
             : "Read-only on the disk and on every partition. Now plug the <b><font color='"
               + Theme.target + "'>target</font></b> into the <b><font color='" + Theme.target
-              + "'>TARGET</font></b> port, on the right."
+              + "'>TARGET</font></b> port."
     }
 
     RowLayout {

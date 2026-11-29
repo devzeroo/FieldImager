@@ -634,12 +634,28 @@ class Controller:
             return
 
         self._emit("DEVICE_REMOVED", text=f"{where} {info.model}", **ctx)
+        if self.state is S.PRECHECK and event.port is not None:
+            # CHK-007 asks for the ports to be empty: re-check as soon as media leaves.
+            await self._run_precheck()
+            return
         if event.port is Port.SOURCE:
             await self._source_removed(info)
         elif event.port is Port.TARGET:
             await self._target_removed(info)
 
     async def _source_inserted(self, info: DeviceInfo) -> None:
+        if info.size_bytes == 0:
+            # Nothing to acquire: keep waiting (it stays read-only) and say why.
+            self._emit(
+                "SOURCE_STATE_CHECK",
+                Severity.WARNING,
+                {"usable": False, "size": 0},
+                port="SOURCE",
+                dev=info.node,
+                id_path=info.id_path,
+            )
+            self._alert("warn", "SOURCE: " + policy.NO_MEDIUM)
+            return
         self.source = SourceSlot(info)
         await self._go(T.SOURCE_INSERTED, "storage on the SOURCE port")
         await self._validate_source()

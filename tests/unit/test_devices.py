@@ -185,9 +185,22 @@ def test_authorized_target_partitions_are_not_set_ro_again(fake):
     assert calls == [("sda2", True)]
 
 
-def test_scan_ignores_non_usb_and_empty_disks(fake):
+@pytest.mark.req("FR-001C", "FR-005")
+def test_empty_disks_are_kept_and_a_medium_change_is_a_removal(fake):
+    # An empty case or card reader reports 0 bytes: it is shown (and protected), not hidden.
     fake.plug("sda", size=0, partitions=())
-    assert [d.name for d in scan_disks(fake.paths)] == []
+    assert [(d.name, d.size_bytes) for d in scan_disks(fake.paths)] == [("sda", 0)]
+    mgr, calls = manager(fake)
+    mgr.scan_once()
+    added = mgr.scan_once()
+    assert [(e.kind, e.port, e.device.size_bytes) for e in added] == [("added", Port.SOURCE, 0)]
+    assert ("sda", True) in calls
+    # A card goes in: the 0-byte device is removed and the medium is added.
+    (fake.root / "sys/block/sda").resolve().joinpath("size").write_text(f"{(8 << 30) // 512}\n")
+    removed = mgr.scan_once()
+    assert [(e.kind, e.device.size_bytes) for e in removed] == [("removed", 0)]
+    again = mgr.scan_once()
+    assert [(e.kind, e.device.size_bytes) for e in again] == [("added", 8 << 30)]
 
 
 # -- calibration file ---------------------------------------------------------------------
