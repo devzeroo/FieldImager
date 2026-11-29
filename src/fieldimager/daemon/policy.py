@@ -35,11 +35,13 @@ def source_checks(device: DeviceInfo, state: ProtectionState, identity_event: in
             _s(all(state.parts_ro)),
             f"{sum(state.parts_ro)}/{parts}" if parts else "no partitions",
         ),
-        Check("SRC_MOUNT", "Not mounted", _s(not state.mounted), "mountinfo ✓"),
+        Check("SRC_MOUNT", "Not mounted", _s(not state.mounted), "mountinfo ok"),
         Check(
             "SRC_HOLDERS", "No holders (dm, md, loop)", _s(state.holders == 0), str(state.holders)
         ),
-        Check("SRC_IDENTITY", "Identity recorded", _s(state.identity_ok), f"event #{identity_event}"),
+        Check(
+            "SRC_IDENTITY", "Identity recorded", _s(state.identity_ok), f"event #{identity_event}"
+        ),
     ]
 
 
@@ -88,15 +90,18 @@ def evaluate_target(
     else:
         distinct = target.identity() != source.identity()
     checks.append(
-        Check("TGT_DISTINCT", "Different device from source", _s(distinct), "serial ≠" if distinct else "same device")
+        Check(
+            "TGT_DISTINCT",
+            "Different device from source",
+            _s(distinct),
+            "serial ≠" if distinct else "same device",
+        )
     )
     if not distinct:
         fix.append("Use a different device: the source cannot also be the target.")
         events.append(("TARGET_REJECTED", {"reason": "same_as_source"}))
 
-    volumes = list(target.partitions) or (
-        [_whole(target)] if target.fs else []
-    )
+    volumes = list(target.partitions) or ([_whole(target)] if target.fs else [])
     labeled = [v for v in volumes if v.label == label]
     found = ", ".join(v.label for v in volumes if v.label) or "no label"
     events.append(("TARGET_LABEL_READ", {"labels": [v.label for v in volumes]}))
@@ -119,7 +124,8 @@ def evaluate_target(
         checks.append(Check("TGT_FS", "File system", OK, fs_name(fs)))
     else:
         checks.append(Check("TGT_FS", "File system", FAIL, f"{fs_name(fs)} not supported"))
-        fix.append("Use exFAT or ext4.")
+        if labeled:  # otherwise the label instruction already names exFAT and ext4
+            fix.append("Reformat it as exFAT or ext4.")
         events.append(("TARGET_FS_UNSUPPORTED", {"fs": fs}))
 
     if free_bytes >= need:
@@ -129,9 +135,7 @@ def evaluate_target(
             Check("TGT_SPACE", "Free space", FAIL, f"{human(free_bytes)} < {human(need)}")
         )
         fix.insert(0, f"Use media with at least {human(need)} free.")
-        events.append(
-            ("TARGET_INSUFFICIENT_SPACE", {"required": need, "available": free_bytes})
-        )
+        events.append(("TARGET_INSUFFICIENT_SPACE", {"required": need, "available": free_bytes}))
 
     ok = all(c.status is OK for c in checks)
     if not ok:

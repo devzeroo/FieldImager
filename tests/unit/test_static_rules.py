@@ -6,7 +6,13 @@ from pathlib import Path
 import pytest
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "fieldimager"
-FORBIDDEN_IN_UI = ("fieldimager.devices", "fieldimager.protection", "fieldimager.imaging")
+FORBIDDEN_IN_UI = (
+    "fieldimager.devices",
+    "fieldimager.protection",
+    "fieldimager.imaging",
+    "fieldimager.daemon",  # the UI reaches the daemon only through its socket (ADR-007)
+    "fieldimager.sim",
+)
 
 
 def python_files(root: Path):

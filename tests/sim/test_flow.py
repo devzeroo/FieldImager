@@ -96,14 +96,20 @@ def test_media_present_at_start_blocks_until_removed(tmp_path):
 @pytest.mark.req("FR-006", "FR-006B", "FR-006C", "SR-004A")
 def test_rejected_target_stays_read_only_and_can_be_replaced(tmp_path):
     bad = {
-        "id": "sandisk", "model": "SanDisk Ultra", "serial": "4C53", "size": 61530439680,
+        "id": "sandisk",
+        "model": "SanDisk Ultra",
+        "serial": "4C53",
+        "size": 61530439680,
         "free": 58900000000,
-        "partitions": [{"name": "sdb1", "fs": "vfat", "label": "BACKUP_2024",
-                        "size": 61529391104}],
+        "partitions": [{"name": "sdb1", "fs": "vfat", "label": "BACKUP_2024", "size": 61529391104}],
     }
-    good = {**SOURCE, "id": "passport", "serial": "OTHER", "free": 10**13,
-            "partitions": [{"name": "sdb1", "fs": "ext4", "label": "TargetMedia",
-                            "size": 10**12}]}
+    good = {
+        **SOURCE,
+        "id": "passport",
+        "serial": "OTHER",
+        "free": 10**13,
+        "partitions": [{"name": "sdb1", "fs": "ext4", "label": "TargetMedia", "size": 10**12}],
+    }
 
     async def main():
         h = Harness(tmp_path, devices=[SOURCE, bad, good])
@@ -125,9 +131,14 @@ def test_rejected_target_stays_read_only_and_can_be_replaced(tmp_path):
 
 @pytest.mark.req("SR-006")
 def test_same_device_on_both_ports_is_rejected(tmp_path):
-    twin = {**SOURCE, "id": "twin",
-            "partitions": [{"name": "sdb1", "fs": "exfat", "label": "TargetMedia",
-                            "size": 500106813440}], "free": 10**13}
+    twin = {
+        **SOURCE,
+        "id": "twin",
+        "partitions": [
+            {"name": "sdb1", "fs": "exfat", "label": "TargetMedia", "size": 500106813440}
+        ],
+        "free": 10**13,
+    }
 
     async def main():
         h = Harness(tmp_path, devices=[SOURCE, twin])
@@ -157,8 +168,12 @@ def test_target_before_source_waits(tmp_path):
 @pytest.mark.req("FR-004", "SR-002")
 @pytest.mark.parametrize(
     ("kind", "event"),
-    [("rw", "SOURCE_RW_DETECTED"), ("mount", "SOURCE_MOUNT_DETECTED"),
-     ("holder", "SOURCE_HOLDER_DETECTED"), ("identity", "SOURCE_IDENTITY_CHANGED")],
+    [
+        ("rw", "SOURCE_RW_DETECTED"),
+        ("mount", "SOURCE_MOUNT_DETECTED"),
+        ("holder", "SOURCE_HOLDER_DETECTED"),
+        ("identity", "SOURCE_IDENTITY_CHANGED"),
+    ],
 )
 def test_violation_before_acquisition_is_a_protection_fault(tmp_path, kind, event):
     async def main():
@@ -322,11 +337,11 @@ def test_options_validation_and_back(tmp_path):
         await h.to_options()
         err = await h.fails("review")
         assert set(err.data["errors"]) == {"case", "evidence", "operator"}
-        result = await h.cmd("set_options", format="ZIP", file_name="../etc/passwd",
-                             case="A" * 65)
+        result = await h.cmd("set_options", format="ZIP", file_name="../etc/passwd", case="A" * 65)
         assert set(result["errors"]) >= {"format", "file_name", "case"}
-        await h.cmd("set_options", format="RAW", file_name="", case="C1", evidence="E/1",
-                    operator="Op")
+        await h.cmd(
+            "set_options", format="RAW", file_name="", case="C1", evidence="E/1", operator="Op"
+        )
         assert h.controller.snapshot()["options"]["file"].startswith("C1_E_1_")
         assert h.controller.snapshot()["options"]["file"].endswith(".dd")
         await h.cmd("review")
@@ -356,8 +371,7 @@ def test_commands_are_checked_against_the_state(tmp_path):
 @pytest.mark.req("FR-013")
 def test_untrusted_software_blocks_everything(tmp_path):
     async def main():
-        h = Harness(tmp_path, scenario={"integrity": "UNTRUSTED",
-                                        "integrity_file": "/opt/x.py"})
+        h = Harness(tmp_path, scenario={"integrity": "UNTRUSTED", "integrity_file": "/opt/x.py"})
         await h.start()
         assert h.state is S.UNTRUSTED
         snap = h.controller.snapshot()

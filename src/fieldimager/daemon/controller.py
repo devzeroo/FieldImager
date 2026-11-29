@@ -66,6 +66,11 @@ from fieldimager.daemon.machine import (
 
 log = logging.getLogger("fieldimagerd")
 
+
+class InvariantError(RuntimeError):
+    """An internal invariant was broken: a bug, never an operator error."""
+
+
 S = State
 T = Trigger
 Publish = Callable[[str, Any], None]
@@ -76,7 +81,8 @@ DEFAULT_READ_BPS = 68e6
 DEFAULT_VERIFY_BPS = 140e6
 CHECKPOINT_PERCENT = 5
 TAIL = 8
-HISTORY = 60
+HISTORY = 60  # speed samples shown on S6
+HISTORY_EVERY_S = 10.0  # one sample every 10 s of acquisition time: the chart spans 10 min
 
 
 @dataclass
@@ -183,6 +189,7 @@ class Controller:
         self._stopping = False
         self._plan_current: AcquisitionPlan | None = None
         self._read: ReadResult | None = None
+        self._read_s = 0.0
         self.commands: dict[str, tuple[frozenset[State] | None, Callable[..., Awaitable[Any]]]] = {
             "hello": (None, self.cmd_hello),
             "rerun_precheck": (frozenset({S.PRECHECK}), self.cmd_rerun_precheck),
@@ -303,7 +310,8 @@ class Controller:
         self._tail_add(audit.seq, "SESSION_OPENED", Severity.INFO, reason)
 
     def _close_session(self, outcome: str, summary: dict[str, Any] | None = None) -> Anchor:
-        assert self.session is not None
+        if not (self.session is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.session is not None")
         data = {"outcome": outcome, **(summary or {})}
         anchor = self.session.log.close(data, state=self.state)
         self._tail_add(anchor.events, "SESSION_CLOSED", Severity.INFO, outcome)
@@ -311,7 +319,8 @@ class Controller:
 
     def _rotate_session(self, outcome: str, summary: dict[str, Any] | None = None) -> Anchor:
         """Close the current log at an outcome and open the next one."""
-        assert self.session is not None
+        if not (self.session is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.session is not None")
         previous = self.session
         anchor = self._close_session(outcome, summary)
         self._open_session(f"after {outcome}", previous=previous.id)
@@ -352,7 +361,8 @@ class Controller:
         id_path: str | None = None,
         text: str = "",
     ) -> int:
-        assert self.session is not None
+        if not (self.session is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.session is not None")
         record = self.session.log.append(
             event, sev, data, state=self.state, port=port, dev=dev, id_path=id_path
         )
@@ -367,8 +377,13 @@ class Controller:
 
     def _tail_add(self, seq: int, event: str, sev: Severity, text: str) -> None:
         self.tail.appendleft(
-            {"seq": seq, "time": f"{self.clock.now():%H:%M:%S}", "sev": sev.name,
-             "event": event, "text": text}
+            {
+                "seq": seq,
+                "time": f"{self.clock.now():%H:%M:%S}",
+                "sev": sev.name,
+                "event": event,
+                "text": text,
+            }
         )
         self._publish("audit_tail", list(self.tail))
 
@@ -410,7 +425,8 @@ class Controller:
         }
 
     def _state_data(self) -> dict[str, Any]:
-        assert self.session is not None
+        if not (self.session is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.session is not None")
         return {
             "state": self.state.value,
             "since": format_ts(self.since),
@@ -484,8 +500,12 @@ class Controller:
             for item in group.items:
                 self._log_quiet(
                     "PRECHECK_ITEM",
-                    {"id": item.id, "label": item.label, "status": item.status.value,
-                     "value": item.value},
+                    {
+                        "id": item.id,
+                        "label": item.label,
+                        "status": item.status.value,
+                        "value": item.value,
+                    },
                 )
         self._emit(
             "PRECHECK_RESULT",
@@ -568,7 +588,8 @@ class Controller:
         await self._validate_source()
 
     async def _validate_source(self) -> None:
-        assert self.source is not None
+        if not (self.source is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.source is not None")
         slot = self.source
         state = await self.backend.check_protection(slot.info)
         ctx = {"port": "SOURCE", "dev": slot.info.node, "id_path": slot.info.id_path}
@@ -603,8 +624,12 @@ class Controller:
             return
         if self.source is None:
             return
-        self._emit("SOURCE_REMOVED", Severity.WARNING if self._acq_task else Severity.INFO,
-                   port="SOURCE", dev=info.node)
+        self._emit(
+            "SOURCE_REMOVED",
+            Severity.WARNING if self._acq_task else Severity.INFO,
+            port="SOURCE",
+            dev=info.node,
+        )
         if self.state in (S.ACQUIRING, S.VERIFYING):
             await self._stop_acquisition()
             self.source = None
@@ -634,7 +659,10 @@ class Controller:
         await self._validate_target()
 
     async def _validate_target(self) -> None:
-        assert self.target is not None and self.source is not None
+        if not (
+            self.target is not None and self.source is not None
+        ):  # invariant; raises even with python -O
+            raise InvariantError("self.target is not None and self.source is not None")
         slot = self.target
         free = await self.backend.target_free_bytes(slot.info)
         decision = policy.evaluate_target(slot.info, self.source.info, free, self.config)
@@ -649,8 +677,10 @@ class Controller:
             if not integrity.trusted:
                 decision = policy.TargetDecision(
                     False,
-                    decision.checks + (Check("CHK-001", "Software integrity", CheckStatus.FAIL,
-                                             integrity.status),),
+                    (
+                        *decision.checks,
+                        Check("CHK-001", "Software integrity", CheckStatus.FAIL, integrity.status),
+                    ),
                     ("Call the administrator: the software failed its integrity check.",),
                     (),
                 )
@@ -699,8 +729,9 @@ class Controller:
         await self.backend.eject_target()
         self.target.status = "ejected"
         self.target.mount_dir = None
-        self._emit("TARGET_EJECTED", data={"reason": reason}, port="TARGET",
-                   dev=self.target.info.node)
+        self._emit(
+            "TARGET_EJECTED", data={"reason": reason}, port="TARGET", dev=self.target.info.node
+        )
         self._publish("target", self.target.to_dict())
 
     # == protection monitoring (FR-004) ================================================
@@ -709,7 +740,8 @@ class Controller:
         while True:
             busy = self.state in (S.ACQUIRING, S.VERIFYING)
             interval = (
-                self.config.monitor.interval_acquiring_s if busy
+                self.config.monitor.interval_acquiring_s
+                if busy
                 else self.config.monitor.interval_idle_s
             )
             await asyncio.sleep(interval)
@@ -759,19 +791,32 @@ class Controller:
 
     async def _violation(self, state: ProtectionState) -> None:
         """SDD 8.3 R-5."""
-        assert self.source is not None and self.session is not None
+        if not (
+            self.source is not None and self.session is not None
+        ):  # invariant; raises even with python -O
+            raise InvariantError("self.source is not None and self.session is not None")
         slot = self.source
         event, message = state.violation() or ("PROTECTION_FAULT", "protection check failed")
         when = self.clock.now()
         slot.status = "fault"
         slot.violations += 1
         slot.checks = policy.source_checks(slot.info, state, slot.identity_event)
-        seq = self._emit(event, Severity.CRITICAL, state.to_dict(), port="SOURCE",
-                         dev=slot.info.node, text=message)
+        seq = self._emit(
+            event,
+            Severity.CRITICAL,
+            state.to_dict(),
+            port="SOURCE",
+            dev=slot.info.node,
+            text=message,
+        )
         compromised = self.state in ACQUISITION_STARTED
         trigger = T.SOURCE_INVALID if self.state is S.VALIDATE_SOURCE else T.PROTECTION_VIOLATION
-        self._emit("PROTECTION_FAULT", Severity.CRITICAL,
-                   {"cause": event, "compromised": compromised}, text=message)
+        self._emit(
+            "PROTECTION_FAULT",
+            Severity.CRITICAL,
+            {"cause": event, "compromised": compromised},
+            text=message,
+        )
         acquiring = self._acq_task is not None
         percent = self._percent()
         if acquiring:
@@ -813,7 +858,12 @@ class Controller:
     # == acquisition (FR-007 to FR-010A) ===============================================
 
     def _plan(self) -> AcquisitionPlan:
-        assert self.source and self.target and self.target.mount_dir and self.session
+        if not (
+            self.source and self.target and self.target.mount_dir and self.session
+        ):  # invariant; raises even with python -O
+            raise InvariantError(
+                "self.source and self.target and self.target.mount_dir and self.session"
+            )
         opts = self.options
         folder = session_dir_name(self.session.id, self.clock.now())
         return AcquisitionPlan(
@@ -839,6 +889,8 @@ class Controller:
         self._acq_started_mono = time.monotonic()
         self._last_checkpoint = 0
         self._history.clear()
+        self._history_at = 0.0
+        self._read_s = 0.0
         self._plan_current = plan
         try:
             read = await self.backend.acquire(plan, self._on_progress, self._abort)
@@ -854,13 +906,22 @@ class Controller:
                 self._emit("READ_ERROR_RANGE", Severity.WARNING, {"lba": lba, "count": count})
             self._emit(
                 "ACQ_FINISHED",
-                data={"bytes": plan.source.size_bytes, "sha256": read.sha256, "md5": read.md5,
-                      "bad_sectors": read.bad_sectors},
+                data={
+                    "bytes": plan.source.size_bytes,
+                    "sha256": read.sha256,
+                    "md5": read.md5,
+                    "bad_sectors": read.bad_sectors,
+                },
             )
             self._read = read
+            self._read_s = (time.monotonic() - self._acq_started_mono) * getattr(
+                self.backend, "time_scale", 1.0
+            )
             await self._go(T.READ_DONE, "end of read")
-            self._emit("VERIFY_STARTED", data={"method": "ewfverify" if plan.image_format ==
-                                                "E01" else "re-read"})
+            self._emit(
+                "VERIFY_STARTED",
+                data={"method": "ewfverify" if plan.image_format == "E01" else "re-read"},
+            )
         try:
             verify = await self.backend.verify(plan, read, self._on_progress, self._abort)
         except asyncio.CancelledError:
@@ -882,12 +943,12 @@ class Controller:
 
     def _on_progress(self, p: Progress) -> None:
         now = time.monotonic()
-        elapsed = now - self._acq_started_mono
-        if now - self._history_at >= 1.0:
-            self._history_at = now
+        # In SIM mode time runs faster; progress uses the simulated time.
+        elapsed = (now - self._acq_started_mono) * getattr(self.backend, "time_scale", 1.0)
+        if p.phase == "reading" and elapsed - self._history_at >= HISTORY_EVERY_S:
+            self._history_at = elapsed
             self._history.append(p.rate_bps)
         remaining = (p.total - p.bytes) / p.rate_bps if p.rate_bps else 0
-        elapsed *= getattr(self.backend, "time_scale", 1.0)  # simulated time in SIM mode
         self.progress = {
             "phase": p.phase,
             "bytes": p.bytes,
@@ -905,9 +966,11 @@ class Controller:
         percent = int(100 * p.bytes / p.total) if p.total else 100
         if p.phase == "reading" and percent >= self._last_checkpoint + CHECKPOINT_PERCENT:
             self._last_checkpoint = percent - percent % CHECKPOINT_PERCENT
-            self._emit("ACQ_CHECKPOINT", data={"percent": self._last_checkpoint,
-                                               "bytes": p.bytes},
-                       text=f"{self._last_checkpoint}% {policy.human(p.bytes)}")
+            self._emit(
+                "ACQ_CHECKPOINT",
+                data={"percent": self._last_checkpoint, "bytes": p.bytes},
+                text=f"{self._last_checkpoint}% {policy.human(p.bytes)}",
+            )
         if now - self._last_progress_pub >= PROGRESS_EVERY_S or p.bytes >= p.total:
             self._last_progress_pub = now
             self._publish("progress", self.progress)
@@ -929,6 +992,10 @@ class Controller:
             await task
 
     def _mark_incomplete(self) -> list[str]:
+        """Writing stopped early: rename the partial files and stop showing the target as busy."""
+        if self.target and self.target.status == "writing":
+            self.target.status = "authorized"
+            self._publish("target", self.target.to_dict())
         plan = self._plan_current
         if plan is None or not plan.target_dir.is_dir():
             return []
@@ -961,14 +1028,19 @@ class Controller:
 
     def _finish_session(self, outcome: str, summary: dict[str, Any]) -> bool:
         """Write metadata, close and anchor the log, copy it to the TARGET if mounted."""
-        assert self.session is not None
+        if not (self.session is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.session is not None")
         session = self.session
         if self.result is not None:
             self._write_json(session.dir / "session_metadata.json", self._metadata(outcome))
         anchor = self._rotate_session(outcome, summary)
-        log_info = {"final_hash": anchor.final_hash, "events": anchor.events,
-                    "file_sha256": anchor.file_sha256, "session": anchor.session,
-                    "grouped": group_hex(anchor.final_hash)}
+        log_info = {
+            "final_hash": anchor.final_hash,
+            "events": anchor.events,
+            "file_sha256": anchor.file_sha256,
+            "session": anchor.session,
+            "grouped": group_hex(anchor.final_hash),
+        }
         if self.result is not None:
             self.result["log"] = log_info
         if self.fault is not None:
@@ -982,23 +1054,30 @@ class Controller:
         target = self.target
         if target is None or target.mount_dir is None:
             return False
-        folder = plan.target_dir if plan else target.mount_dir / session_dir_name(
-            session.id, session.opened)
+        folder = (
+            plan.target_dir
+            if plan
+            else target.mount_dir / session_dir_name(session.id, session.opened)
+        )
         folder.mkdir(parents=True, exist_ok=True)
         copied = []
-        for name in ("audit_log.jsonl", "audit_log.sha256", "session_metadata.json",
-                     "hashes.txt"):
+        for name in ("audit_log.jsonl", "audit_log.sha256", "session_metadata.json", "hashes.txt"):
             src = session.dir / name
             if src.exists():
                 shutil.copy2(src, folder / name)
                 copied.append(name)
-        self._emit("EXPORT_COPIED", data={"session": session.id, "files": copied,
-                                          "folder": folder.name})
+        self._emit(
+            "EXPORT_COPIED", data={"session": session.id, "files": copied, "folder": folder.name}
+        )
         return True
 
-    async def _finalize(self, plan: AcquisitionPlan, read: ReadResult, verify: VerifyResult) -> None:
-        assert self.session is not None
-        duration = time.monotonic() - self._acq_started_mono
+    async def _finalize(
+        self, plan: AcquisitionPlan, read: ReadResult, verify: VerifyResult
+    ) -> None:
+        if not (self.session is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.session is not None")
+        scale = getattr(self.backend, "time_scale", 1.0)  # simulated time in SIM mode
+        duration = (time.monotonic() - self._acq_started_mono) * scale
         hashes = [f"{read.sha256}  {plan.base_name}{policy.extension(plan.image_format)}"]
         if read.md5:
             hashes.append(f"# MD5 {read.md5}")
@@ -1012,7 +1091,8 @@ class Controller:
             "source_bytes": plan.source.size_bytes,
             "segments": read.segments,
             "duration_s": duration,
-            "avg_rate_bps": (self.progress or {}).get("rate_bps", 0),
+            "read_s": self._read_s,
+            "avg_rate_bps": plan.source.size_bytes / self._read_s if self._read_s > 0 else 0,
             "bad_sectors": read.bad_sectors,
             "sha256": read.sha256,
             "md5": read.md5,
@@ -1023,10 +1103,14 @@ class Controller:
             "violations": self.source.violations if self.source else 0,
             "simulated": self.sim is not None,
         }
-        self._emit("REPORT_GENERATED", data={"files": ["session_metadata.json", "hashes.txt"],
-                                             "pdf": "pending (M3)"})
-        self._finish_session("completed" if verify.match else "verify_mismatch",
-                             {"sha256": read.sha256, "verified": verify.match})
+        self._emit(
+            "REPORT_GENERATED",
+            data={"files": ["session_metadata.json", "hashes.txt"], "pdf": "pending (M3)"},
+        )
+        self._finish_session(
+            "completed" if verify.match else "verify_mismatch",
+            {"sha256": read.sha256, "verified": verify.match},
+        )
         if self.target:
             self.target.status = "authorized"
             self.target.note = "report and log written"
@@ -1105,15 +1189,19 @@ class Controller:
         self, confirmed: bool = False, reported_offset_s: float | None = None
     ) -> dict[str, Any]:
         if reported_offset_s is not None:
-            self._emit("CLOCK_CONFIRMED", Severity.WARNING,
-                       {"confirmed": False, "reported_offset_s": float(reported_offset_s)})
+            self._emit(
+                "CLOCK_CONFIRMED",
+                Severity.WARNING,
+                {"confirmed": False, "reported_offset_s": float(reported_offset_s)},
+            )
             self._alert("warn", "Set the correct date and time in admin mode before acquiring.")
             return {"confirmed": False}
         if confirmed is not True:
             raise CommandError(ErrorCode.INVALID_ARGS, "confirmed must be true")
         self.clock_confirmed = self.clock.now()
-        self._emit("CLOCK_CONFIRMED", data={"confirmed": True,
-                                            "ts": format_ts(self.clock_confirmed)})
+        self._emit(
+            "CLOCK_CONFIRMED", data={"confirmed": True, "ts": format_ts(self.clock_confirmed)}
+        )
         await self._run_precheck()
         return {"confirmed": True}
 
@@ -1123,8 +1211,9 @@ class Controller:
         return {"errors": self.options.errors}
 
     def _options_data(self) -> dict[str, Any]:
-        base = self._file_base() if self.state in (S.ACQUISITION_OPTIONS, S.READY_TO_ACQUIRE) \
-            else ""
+        base = (
+            self._file_base() if self.state in (S.ACQUISITION_OPTIONS, S.READY_TO_ACQUIRE) else ""
+        )
         estimate = 0.0
         if self.source:
             read = getattr(self.backend, "nominal_read_bps", DEFAULT_READ_BPS)
@@ -1142,10 +1231,16 @@ class Controller:
         self.options = policy.apply_options(self.options, {})
         if self.options.errors:
             self._publish("options", self._options_data())
-            raise CommandError(ErrorCode.INVALID_ARGS, "fix the highlighted fields",
-                               {"errors": self.options.errors})
-        self._emit("ACQ_OPTIONS_SET", data=self.options.values(),
-                   text=f"{self.options.format} {self._file_base()}")
+            raise CommandError(
+                ErrorCode.INVALID_ARGS,
+                "fix the highlighted fields",
+                {"errors": self.options.errors},
+            )
+        self._emit(
+            "ACQ_OPTIONS_SET",
+            data=self.options.values(),
+            text=f"{self.options.format} {self._file_base()}",
+        )
         await self._go(T.REVIEW, "options valid")
         self._publish("options", self._options_data())
         return {}
@@ -1155,7 +1250,8 @@ class Controller:
         return {}
 
     async def cmd_start(self) -> dict[str, Any]:
-        assert self.source is not None
+        if not (self.source is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.source is not None")
         integrity = await self.backend.integrity()
         self._emit("INTEGRITY_REVALIDATED", data={"status": integrity.status})
         if not integrity.trusted:
@@ -1167,15 +1263,31 @@ class Controller:
         if self.target is None or self.target.mount_dir is None:
             raise CommandError(ErrorCode.INVALID_STATE, "the target is not mounted")
         plan = self._plan()
-        self._emit("ACQ_STARTED", data={"format": plan.image_format, "file": plan.base_name,
-                                        "folder": plan.target_dir.name,
-                                        "bytes": plan.source.size_bytes})
+        self._emit(
+            "ACQ_STARTED",
+            data={
+                "format": plan.image_format,
+                "file": plan.base_name,
+                "folder": plan.target_dir.name,
+                "bytes": plan.source.size_bytes,
+            },
+        )
         if plan.image_format == "E01":
-            self._emit("E01_TOOL_STARTED", data={"argv": ["ewfacquirestream", "..."],
-                                                 "simulated": self.sim is not None})
-        self.progress = {"phase": "reading", "bytes": 0, "total": plan.source.size_bytes,
-                         "rate_bps": 0, "elapsed_s": 0, "eta_s": 0, "bad_sectors": 0,
-                         "history": [], "format": plan.image_format}
+            self._emit(
+                "E01_TOOL_STARTED",
+                data={"argv": ["ewfacquirestream", "..."], "simulated": self.sim is not None},
+            )
+        self.progress = {
+            "phase": "reading",
+            "bytes": 0,
+            "total": plan.source.size_bytes,
+            "rate_bps": 0,
+            "elapsed_s": 0,
+            "eta_s": 0,
+            "bad_sectors": 0,
+            "history": [],
+            "format": plan.image_format,
+        }
         await self._go(T.START, "operator held start")
         self._publish("progress", self.progress)
         self._acq_task = asyncio.create_task(self._run_acquisition(plan), name="acquisition")
@@ -1200,7 +1312,8 @@ class Controller:
         return {}
 
     async def cmd_acknowledge(self) -> dict[str, Any]:
-        assert self.fault is not None
+        if not (self.fault is not None):  # invariant; raises even with python -O
+            raise InvariantError("self.fault is not None")
         if not self.fault["acknowledged"]:
             self.fault["acknowledged"] = True
             self._emit("FAULT_ACKNOWLEDGED", Severity.WARNING, {"code": self.fault["code"]})
@@ -1234,11 +1347,15 @@ class Controller:
         now = self.clock.mono_ns()
         locked = self.pin.locked(now)
         if locked:
-            raise CommandError(ErrorCode.LOCKED_OUT, f"try again in {locked} s",
-                               {"locked_s": locked})
+            raise CommandError(
+                ErrorCode.LOCKED_OUT, f"try again in {locked} s", {"locked_s": locked}
+            )
         if not self.pin.attempt(str(pin), now):
-            self._emit("ADMIN_LOGIN_FAILED", Severity.WARNING,
-                       {"failures": self.pin.failures, "locked": bool(self.pin.locked(now))})
+            self._emit(
+                "ADMIN_LOGIN_FAILED",
+                Severity.WARNING,
+                {"failures": self.pin.failures, "locked": bool(self.pin.locked(now))},
+            )
             self._publish("admin", self._admin_data())
             raise CommandError(ErrorCode.DENIED, "wrong PIN", self._admin_data())
         self._emit("ADMIN_LOGIN")
@@ -1323,8 +1440,7 @@ class Controller:
             self.sim.plug(where, device)
         except (KeyError, ValueError) as exc:
             raise CommandError(ErrorCode.INVALID_ARGS, str(exc)) from None
-        self._emit("SIM_ACTION", Severity.DEBUG, {"action": "plug", "port": port,
-                                                   "device": device})
+        self._emit("SIM_ACTION", Severity.DEBUG, {"action": "plug", "port": port, "device": device})
         self._publish("sim", self._sim_data())
         return {}
 

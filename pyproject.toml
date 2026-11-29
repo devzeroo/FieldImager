@@ -14,7 +14,8 @@ dependencies = []
 
 [project.optional-dependencies]
 # Development and CI only. Never installed on the device.
-dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+# PySide6-Essentials stands in for the apt packages so the UI tests run off the device.
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "PySide6-Essentials>=6.8"]
 
 [project.scripts]
 fieldimager-verify-log = "fieldimager.tools.verify_log:main"
@@ -23,6 +24,9 @@ fieldimager-ui = "fieldimager.ui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"fieldimager.ui" = ["qml/*.qml", "qml/*/*.qml", "qml/*/*.js", "qml/*/qmldir"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
@@ -36,6 +40,7 @@ markers = [
 [tool.coverage.run]
 source = ["fieldimager"]
 branch = true
+omit = ["*/__main__.py"]  # two-line entry points
 
 [tool.coverage.report]
 show_missing = true

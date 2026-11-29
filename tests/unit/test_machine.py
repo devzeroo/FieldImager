@@ -8,9 +8,11 @@ from fieldimager.core.states import State as S
 from fieldimager.daemon.machine import (
     InvalidTransition,
     Machine,
-    Trigger as T,
     allowed_triggers,
     next_state,
+)
+from fieldimager.daemon.machine import (
+    Trigger as T,
 )
 
 pytestmark = pytest.mark.req("ADR-007")
@@ -78,10 +80,7 @@ EXPECTED = [
     ],
     (S.PROTECTION_FAULT, T.FAULT_CLEARED, S.PRECHECK),
     (S.SESSION_COMPROMISED, T.FAULT_CLEARED, S.PRECHECK),
-    *[
-        (s, T.ADMIN_LOGIN, S.ADMIN)
-        for s in (S.WAIT_SOURCE, S.NOT_CALIBRATED, S.TOPOLOGY_MISMATCH)
-    ],
+    *[(s, T.ADMIN_LOGIN, S.ADMIN) for s in (S.WAIT_SOURCE, S.NOT_CALIBRATED, S.TOPOLOGY_MISMATCH)],
     (S.ADMIN, T.ADMIN_EXIT, S.PRECHECK),
 ]
 

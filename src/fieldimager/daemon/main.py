@@ -1,7 +1,7 @@
 """``fieldimagerd``: the FieldImager daemon (SDD 6.1).
 
-    fieldimagerd --sim sim/scenarios/happy_path.toml      # simulation, as a normal user
-    fieldimagerd                                          # on the device (M2+)
+fieldimagerd --sim sim/scenarios/happy_path.toml      # simulation, as a normal user
+fieldimagerd                                          # on the device (M2+)
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import dataclasses
 import logging
 import os
 import pwd
@@ -29,18 +30,30 @@ from fieldimager.daemon.server import Server
 log = logging.getLogger("fieldimagerd")
 
 REPO = Path(__file__).resolve().parents[3]
-DEFAULT_SCENARIO = REPO / "sim" / "scenarios" / "happy_path.toml"
+SCENARIOS = REPO / "sim" / "scenarios"
+DEFAULT_SCENARIO = SCENARIOS / "happy_path.toml"
+SIM_OPERATORS = ("D. Oliveira", "M. Souza", "R. Lima")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="fieldimagerd", description=__doc__.split("\n")[1])
-    parser.add_argument("--sim", nargs="?", const=str(DEFAULT_SCENARIO), metavar="SCENARIO",
-                        help="run the simulation backend with a scenario file")
+    parser.add_argument(
+        "--sim",
+        nargs="?",
+        const=str(DEFAULT_SCENARIO),
+        metavar="SCENARIO",
+        help="run the simulation backend with a scenario file",
+    )
     parser.add_argument("--socket", type=Path, help="control socket path")
     parser.add_argument("--state-dir", type=Path, help="internal storage for session logs")
     parser.add_argument("--config", type=Path, help="fieldimager.toml")
-    parser.add_argument("--allow-uid", type=int, action="append", default=[],
-                        help="extra UID allowed to connect (repeatable)")
+    parser.add_argument(
+        "--allow-uid",
+        type=int,
+        action="append",
+        default=[],
+        help="extra UID allowed to connect (repeatable)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
@@ -65,8 +78,9 @@ async def run(args: argparse.Namespace) -> int:
     sim = args.sim is not None
     config = _config(args.config, sim)
     if not sim:
-        print("fieldimagerd: the hardware backend arrives in milestone M2; use --sim",
-              file=sys.stderr)
+        print(
+            "fieldimagerd: the hardware backend arrives in milestone M2; use --sim", file=sys.stderr
+        )
         return 2
 
     from fieldimager.sim.backend import SimBackend
@@ -81,8 +95,13 @@ async def run(args: argparse.Namespace) -> int:
 
     server = Server(args.socket or default_socket(sim), allowed)
     controller = Controller(
-        backend, config, SystemClock(), state_dir,
-        pin_hash=hash_pin(scenario.admin_pin), sim=backend, publish=server.broadcast,
+        backend,
+        config,
+        SystemClock(),
+        state_dir,
+        pin_hash=hash_pin(scenario.admin_pin),
+        sim=backend,
+        publish=server.broadcast,
     )
     server.controller = controller
     await server.start()
@@ -106,8 +125,14 @@ def _config(path: Path | None, sim: bool) -> Config:
     if DEFAULT_PATH.exists() and not sim:
         return load_config(DEFAULT_PATH)
     if sim:
-        return Config(ui=Config().ui.__class__(operators=("D. Oliveira", "M. Souza", "R. Lima")))
+        return sim_config()
     return load_config(DEFAULT_PATH)
+
+
+def sim_config() -> Config:
+    """Defaults plus three saved operators, so S4 shows its chips in simulation."""
+    base = Config()
+    return dataclasses.replace(base, ui=dataclasses.replace(base.ui, operators=SIM_OPERATORS))
 
 
 if __name__ == "__main__":

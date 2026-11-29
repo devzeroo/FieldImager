@@ -31,6 +31,13 @@ QtObject {
     readonly property color faultPanel: "#230F13"
     readonly property color faultLine: "#45202A"
 
+    // Set by Main while a protection fault is shown (X1): surfaces turn red.
+    property bool faultMode: false
+    readonly property color panelBg: faultMode ? faultPanel : surface
+    readonly property color panelLine: faultMode ? faultLine : line
+    readonly property color barBg: faultMode ? faultBar : surface
+    readonly property color screenBg: faultMode ? faultBg : bg
+
     readonly property string sans: "IBM Plex Sans"
     readonly property string mono: "IBM Plex Mono"
 

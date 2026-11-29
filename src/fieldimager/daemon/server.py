@@ -55,9 +55,11 @@ class Server:
     async def close(self) -> None:
         if self._server:
             self._server.close()
-            await self._server.wait_closed()
+        # Close the clients first: since Python 3.12 wait_closed() waits for them.
         for writer in list(self._clients):
             writer.close()
+        if self._server:
+            await self._server.wait_closed()
         with contextlib.suppress(FileNotFoundError):
             self.path.unlink()
 
@@ -94,8 +96,13 @@ class Server:
                 try:
                     line = await reader.readline()
                 except (asyncio.LimitOverrunError, ValueError):
-                    writer.write(p.result_error(None, p.ErrorCode.TOO_LARGE,
-                                                f"messages are limited to {p.MAX_MESSAGE} bytes"))
+                    writer.write(
+                        p.result_error(
+                            None,
+                            p.ErrorCode.TOO_LARGE,
+                            f"messages are limited to {p.MAX_MESSAGE} bytes",
+                        )
+                    )
                     break
                 if not line:
                     break
@@ -123,4 +130,6 @@ class Server:
             return p.result_error(msg_id, exc.code, exc.message, exc.data)
         except Exception:
             log.exception("command failed")
-            return p.result_error(msg_id, p.ErrorCode.INTERNAL, "internal error, see the daemon log")
+            return p.result_error(
+                msg_id, p.ErrorCode.INTERNAL, "internal error, see the daemon log"
+            )
