@@ -18,7 +18,27 @@ Experimental, portable digital media acquisition appliance (not for court-grade 
 
 ## Status
 
-Milestones **M0 (Foundation)** and **M1 (Simulation + UI)** are done (SDD §25). The daemon with its state machine, the socket protocol, the simulation backend and the touch UI with every screen run on a regular Linux PC. Device handling and protection (M2), real acquisition (M3) and installation on the Pi (M4) come next; until then the daemon only runs in simulation mode. Installation on the Pi will be through `git clone` + `scripts/install.sh` (see SDD §20).
+Milestones **M0 to M4** are implemented (SDD §25): the audit log, the daemon and its state machine, the touch UI, real device handling and SOURCE protection, RAW and E01 acquisition with verification and the PDF report, the signed software baseline, and the installer that turns the Pi into a kiosk. CI runs the protection and acquisition paths against a real Linux kernel with loop devices. **M5** (testing on the real Pi: calibration, exFAT media, display, performance) is next; follow [`tests/hardware/README.md`](tests/hardware/README.md).
+
+There is no signed release yet, so the Pi can only be installed as a **development build** (`--dev`), which shows a permanent DEV banner and marks every report.
+
+## Install on the Raspberry Pi 5
+
+Raspberry Pi OS 64-bit (trixie), desktop or Lite, with network access during installation.
+
+```bash
+sudo apt update && sudo apt install -y git
+git clone https://github.com/devzeroo/FieldImager.git
+cd FieldImager
+sudo ./scripts/install.sh --dev      # a signed tag later: git checkout v1.0.0 && sudo ./scripts/install.sh
+sudo reboot
+```
+
+The installer asks for the admin PIN, disables the desktop and boots straight into the FieldImager screen. With `--dev`, SSH stays on. On first boot the calibration wizard asks for one USB stick in the SOURCE port, then one in the TARGET port. TARGET media must be exFAT or ext4 with the label `TargetMedia`.
+
+- Back to the desktop for maintenance: `sudo fieldimager-admin desktop-mode on` (and `off` to return to kiosk mode).
+- Update the development build: `sudo fieldimager-update --dev` (pulls the branch of the clone and reinstalls).
+- Remove FieldImager: `sudo ./scripts/uninstall.sh` (add `--purge` to delete the configuration and logs too).
 
 ## Try it on a PC
 
