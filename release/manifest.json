@@ -11,7 +11,7 @@
     "/usr/bin/cage",
     "/usr/bin/python3"
   ],
-  "created_at": "2026-11-29T20:47:03Z",
+  "created_at": "2026-11-29T21:27:15Z",
   "files": [
     {
       "mode": "0644",
@@ -56,7 +56,7 @@
     {
       "mode": "0644",
       "path": "/opt/fieldimager/lib/fieldimager/__init__.py",
-      "sha256": "9cbfebb79eb50d7fc2b7328957d8bb76dceaeb6ce2ad046f335a6400eafc9bb7"
+      "sha256": "368c9e53df27bfe2b011480593428195f6475c1ebaffc6732648435780767a0f"
     },
     {
       "mode": "0644",
@@ -186,7 +186,7 @@
     {
       "mode": "0644",
       "path": "/opt/fieldimager/lib/fieldimager/daemon/system.py",
-      "sha256": "f916e2959ded56da09159e48bd882cb6913e7c58529b8a58a47fc7febc57e9dc"
+      "sha256": "55cb003292ec5e1fe9eb794e587649dbc4a7b135c8f044e3ca9380b8888c9438"
     },
     {
       "mode": "0644",
@@ -621,7 +621,7 @@
     {
       "mode": "0755",
       "path": "/opt/fieldimager/scripts/install.sh",
-      "sha256": "3773f99262e27d3b691b48714529fc2580222bbdef8e1d306374c324a51f7c6c"
+      "sha256": "fd163bcb9021c0ad97898f7e5d7baecc2dc3b42b8fae4c93c9016d5bf2310d30"
     },
     {
       "mode": "0755",
@@ -664,7 +664,7 @@
       "sha256": "b074212760667d9d6bfe2d3fb80af250a8226b2f7df2cdc88ff3dbcc5ae67f73"
     }
   ],
-  "git_commit": "870820a7bc7c857800f263ed1facc395ae11a096",
+  "git_commit": "49265b264b9b9b8e26995b28067a631f35154384",
   "hash_alg": "sha256",
   "mode": "release",
   "packages": {
@@ -694,5 +694,5 @@
   },
   "product": "FieldImager",
   "schema": 1,
-  "version": "1.0.1"
+  "version": "1.0.2"
 }
