@@ -1,0 +1,35 @@
+# Plugs the devices by itself: useful for a hands-off demo and for tests.
+
+[scenario]
+name = "Automatic demo"
+description = "Source and target are plugged automatically a few seconds after the clock is confirmed."
+time_scale = 2000.0
+
+[[device]]
+id = "t7"
+name = "Samsung T7 500 GB"
+model = "Samsung Portable SSD T7"
+serial = "S6WXNS0T123456A"
+size = 500107862016
+partitions = [{ name = "sda1", fs = "ntfs", label = "Data", size = 500106813440 }]
+
+[[device]]
+id = "passport"
+name = "WD My Passport 2 TB"
+model = "WD My Passport"
+serial = "WX12A3456789"
+size = 2000398934016
+free = 1820000000000
+partitions = [{ name = "sdb1", fs = "exfat", label = "TargetMedia", size = 2000397885440 }]
+
+[[step]]
+at = 6.0
+action = "plug"
+port = "SOURCE"
+device = "t7"
+
+[[step]]
+at = 9.0
+action = "plug"
+port = "TARGET"
+device = "passport"

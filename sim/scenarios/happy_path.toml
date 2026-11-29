@@ -1,0 +1,47 @@
+# Default scenario for scripts/dev-run.sh: every check passes. Plug the devices
+# from the SIMULATION drawer (bottom-right handle) to walk through the flow.
+
+[scenario]
+name = "Happy path"
+description = "Trusted software, calibrated ports, a 500 GB source and a 2 TB TargetMedia target."
+time_scale = 400.0        # simulated seconds per real second while acquiring
+read_rate_mbps = 68.0
+verify_rate_mbps = 140.0
+admin_pin = "1234"
+
+[[device]]
+id = "t7"
+name = "Samsung T7 500 GB (evidence)"
+model = "Samsung Portable SSD T7"
+serial = "S6WXNS0T123456A"
+size = 500107862016
+transport = "USB 3.2 Gen 2 · UAS"
+link = "5 Gbps"
+partitions = [{ name = "sda1", fs = "ntfs", label = "Data", size = 500106813440 }]
+
+[[device]]
+id = "passport"
+name = "WD My Passport 2 TB (TargetMedia)"
+model = "WD My Passport"
+serial = "WX12A3456789"
+size = 2000398934016
+free = 1820000000000
+partitions = [{ name = "sdb1", fs = "exfat", label = "TargetMedia", size = 2000397885440 }]
+
+[[device]]
+id = "sandisk"
+name = "SanDisk Ultra 64 GB (wrong label, FAT32)"
+model = "SanDisk Ultra"
+serial = "4C530001231119"
+size = 61530439680
+free = 58900000000
+partitions = [{ name = "sdb1", fs = "vfat", label = "BACKUP_2024", size = 61529391104 }]
+
+[[device]]
+id = "stick"
+name = "Kingston 32 GB (small evidence, bad sectors)"
+model = "Kingston DataTraveler"
+serial = "E0D55EA574F1F4A1"
+size = 31004295168
+partitions = [{ name = "sda1", fs = "vfat", label = "KINGSTON", size = 31003246592 }]
+bad_sectors = [[20000000, 8], [40000000, 16]]
