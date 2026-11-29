@@ -1,4 +1,1 @@
-"""Release manifest, Ed25519 signature and device seal (M4).
-
-Placeholder: implemented in a later milestone (SDD section 25).
-"""
+"""Release manifest, Ed25519 signature, device seal and the integrity service (SDD 16)."""

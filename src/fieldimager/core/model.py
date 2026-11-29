@@ -58,6 +58,7 @@ class Partition:
     size_bytes: int
     fs: str = ""
     label: str = ""
+    dirty: bool = False  # the file system was not cleanly unmounted (TARGET_FS_DIRTY)
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,7 @@ class DeviceInfo:
     partitions: tuple[Partition, ...] = ()
     fs: str = ""
     label: str = ""
+    dirty: bool = False
 
     @property
     def sectors(self) -> int:

@@ -59,3 +59,27 @@ def test_no_shell_is_ever_used():
                 ):
                     offenders.append(f"{path.relative_to(SRC)}:{node.lineno} uses shell=")
     assert offenders == []
+
+
+#: Modules that open the SOURCE. They may only ever open devices read-only.
+SOURCE_READERS = (
+    "devices/sysfs.py",
+    "devices/blkid.py",
+    "devices/manager.py",
+    "protection",
+    "imaging/pipeline.py",
+)
+
+
+@pytest.mark.req("SR-001")
+def test_source_code_never_opens_devices_for_writing():
+    offenders = []
+    for entry in SOURCE_READERS:
+        base = SRC / entry
+        files = [base] if base.is_file() else python_files(base)
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            for flag in ("O_RDWR", "O_WRONLY", "SG_IO", '"w"', '"r+', '"wb"', '"a"'):
+                if flag in text:
+                    offenders.append(f"{path.relative_to(SRC)} uses {flag}")
+    assert offenders == []

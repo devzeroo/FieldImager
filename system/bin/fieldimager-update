@@ -1,0 +1,3 @@
+#!/bin/sh
+# Update FieldImager to a release tag (SDD 20.3): sudo fieldimager-update v1.0.1
+exec /opt/fieldimager/scripts/update.sh "$@"

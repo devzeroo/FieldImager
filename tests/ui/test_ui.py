@@ -176,7 +176,7 @@ def test_client_follows_a_running_daemon(tmp_path):
 
     socket = tmp_path / "control.sock"
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
-    daemon = subprocess.Popen(  # noqa: S603 - fixed argument list, no shell
+    daemon = subprocess.Popen(
         [
             sys.executable,
             "-m",
