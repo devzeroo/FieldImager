@@ -31,6 +31,7 @@ Window {
         readonly property bool connected: win.client ? win.client.connected : false
         readonly property string st: snap.state ? snap.state.state : ""
         readonly property bool sim: !!(snap.meta && snap.meta.sim)
+        readonly property bool devBuild: !!(snap.integrity && snap.integrity.status === "DEV")
 
         // S3 is shown once per target before the options (UI-only view, no daemon state).
         property bool targetSeen: false
@@ -115,6 +116,7 @@ Window {
             adminTitle: app.st === "ADMIN" ? "Admin" + (app.snap.admin && app.snap.admin.calibration
                                                         ? " · Port calibration" : "") : ""
             untrusted: app.st === "UNTRUSTED"
+            devBuild: app.devBuild && app.st !== "UNTRUSTED"
             health: app.snap.health || null
             onLogoHeld: if (app.st === "WAIT_SOURCE" || app.st === "NOT_CALIBRATED"
                             || app.st === "TOPOLOGY_MISMATCH") app.openPin()
@@ -133,11 +135,12 @@ Window {
 
         DevBand {
             id: devBand
-            visible: app.sim
+            visible: app.sim || app.devBuild
             y: Theme.topH
             width: parent.width
-            text: "SIMULATION · NOT FOR EVIDENCE · tap for controls"
-            onClicked: simDrawer.open = !simDrawer.open
+            text: app.sim ? "SIMULATION · NOT FOR EVIDENCE · tap for controls"
+                          : "DEVELOPMENT BUILD · DO NOT USE ON REAL CASES"
+            onClicked: if (app.sim) simDrawer.open = !simDrawer.open
         }
 
         PortRail {
@@ -201,6 +204,7 @@ Window {
 
         PinPad {
             id: pinPad
+            objectName: "pinPad"
             anchors.fill: parent
             visible: false
             lockedS: app.snap.admin ? app.snap.admin.locked_s || 0 : 0

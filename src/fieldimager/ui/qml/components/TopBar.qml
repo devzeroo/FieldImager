@@ -10,6 +10,7 @@ Rectangle {
     property bool off: false
     property string adminTitle: ""
     property bool untrusted: false
+    property bool devBuild: false     // integrity DEV: unsigned build (SDD 16.5)
     property var health: null
     property date now: new Date()
     signal logoHeld()
@@ -131,8 +132,8 @@ Rectangle {
             }
             SysItem {
                 icon: root.untrusted ? "shieldx" : "shield"
-                text: root.untrusted ? "Untrusted" : "Trusted"
-                tone: root.untrusted ? "fault" : "ok"
+                text: root.untrusted ? "Untrusted" : root.devBuild ? "Dev build" : "Trusted"
+                tone: root.untrusted ? "fault" : root.devBuild ? "warn" : "ok"
             }
             Text {
                 text: Fmt.hhmm(root.now)
