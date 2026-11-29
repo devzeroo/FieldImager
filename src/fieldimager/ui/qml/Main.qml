@@ -167,11 +167,12 @@ Window {
 
         DevBand {
             id: devBand
-            visible: app.sim || app.devBuild
+            // Simulation only: a development build is marked by the amber "Dev build" badge
+            // in the top bar and by "DEV" in the report and log (SDD 16.5).
+            visible: app.sim
             y: Theme.topH
             width: parent.width
-            text: app.sim ? "SIMULATION · NOT FOR EVIDENCE · tap for controls"
-                          : "DEVELOPMENT BUILD · DO NOT USE ON REAL CASES"
+            text: "SIMULATION · NOT FOR EVIDENCE · tap for controls"
             onClicked: if (app.sim) simDrawer.open = !simDrawer.open
         }
 
