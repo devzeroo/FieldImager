@@ -46,14 +46,7 @@ The installer asks for the admin PIN, disables the desktop and boots straight in
 
 Admin mode has a Wi-Fi panel and a "Software update" panel (SDD FR-025, FR-026). Wi-Fi is only on in admin mode on a release build and turns off when you exit. "Check for updates" asks the source clone's `origin` for newer releases (and, on a development build, the newest commit of its branch); "Install" runs `fieldimager-update` and restarts the device.
 
-While the repository is private, GitHub asks for a login. Save a read-only token once, as the user that owns the clone (a fine-grained token with read access to this repository's contents only):
-
-```bash
-git -C ~/FieldImager config credential.helper store
-git -C ~/FieldImager fetch origin      # type your GitHub user and the token once
-```
-
-The token is then stored in `~/.git-credentials` on the device, readable by that user only. Revoke it on GitHub when the repository becomes public or the device is retired.
+The repository is public, so the device needs no GitHub login, only an internet connection. A fork kept private needs a read-only token stored once for the clone's owner (`git -C ~/FieldImager config credential.helper store`, then `git -C ~/FieldImager fetch origin` and type it once).
 
 ## Try it on a PC
 
@@ -65,7 +58,7 @@ scripts/dev-run.sh sim/scenarios/untrusted.toml      # or any scenario in sim/sc
 SIZE=1920x1200 scripts/dev-run.sh                    # the device's native resolution
 ```
 
-Tap the amber **SIMULATION** band under the top bar to plug and unplug simulated media, inject a protection violation or change the temperature. The admin PIN of each scenario is in its file (default `1234`); open the admin login from the "ports not calibrated" screen or with a 3 s press on the logo. Session logs go to `~/.local/state/fieldimager-sim/sessions`.
+Tap the amber **SIMULATION** band under the top bar to plug and unplug simulated media, inject a protection violation or change the temperature. The admin PIN of each scenario is in its file (default `1234`); open the admin login with the **Admin** button on the system check screen, from the "ports not calibrated" screen, or with a 3 s press on the logo. Session logs go to `~/.local/state/fieldimager-sim/sessions`.
 
 To look at every screen without clicking through, render them offscreen from real simulation snapshots:
 

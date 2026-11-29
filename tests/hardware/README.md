@@ -38,7 +38,7 @@ lsblk -o NAME,TRAN,SIZE,RO,MOUNTPOINTS
 
 ```bash
 sudo apt update && sudo apt install -y git
-git clone https://github.com/devzeroo/FieldImager.git     # private repository: use a token
+git clone https://github.com/devzeroo/FieldImager.git
 cd FieldImager && git checkout <branch under test>
 sudo ./scripts/install.sh --dev 2>&1 | tee ~/fieldimager-install.log
 ```
@@ -160,7 +160,7 @@ Repair after each step with the reinstall in 7.2 (and `sudo rm` the extra file f
 | 9.3 | Same, change the time by 5 minutes | `timedatectl` shows the new time and `NTP service: inactive` |
 | 9.4 | Tap the clock during an acquisition | Refused ("when no acquisition is in progress") |
 | 9.5 | **touch**: admin → Wi-Fi → Turn on and scan, pick the network, password | Connected, address shown; `WIFI_CONNECTED` without the password |
-| 9.6 | Admin → Check for updates (token saved as in the README) | Lists the branch head on a DEV build, or "Up to date" |
+| 9.6 | Admin → Check for updates (Wi-Fi connected) | Lists the branch head on a DEV build, or "Up to date" |
 | 9.7 | Install the update | Last lines shown, the device restarts on the new commit, PIN and calibration kept |
 | 9.8 | Release build only: exit admin | `nmcli radio wifi` says `disabled`; CHK-016 OK |
 

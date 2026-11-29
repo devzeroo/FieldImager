@@ -483,8 +483,8 @@ def _git_error(stderr: str) -> str:
     text = stderr.lower()
     if "could not read username" in text or "authentication" in text or "terminal prompts" in text:
         return (
-            "GitHub asked for a login: the repository is private. Save a read-only token on "
-            "the device once (README, 'Update from the admin screen')."
+            "GitHub asked for a login: check the clone's origin URL, or store a read-only "
+            "token for a private fork (README, 'Update from the admin screen')."
         )
     if "could not resolve host" in text or "unable to access" in text:
         return "No internet connection. Connect to a Wi-Fi network first."

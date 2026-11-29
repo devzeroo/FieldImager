@@ -150,7 +150,7 @@ Window {
             health: app.snap.health || null
             clockInfo: app.snap.clock || null
             onClockClicked: app.openClock()
-            onLogoHeld: if (app.st === "WAIT_SOURCE" || app.st === "NOT_CALIBRATED"
+            onLogoHeld: if (app.st === "PRECHECK" || app.st === "WAIT_SOURCE" || app.st === "NOT_CALIBRATED"
                             || app.st === "TOPOLOGY_MISMATCH") app.openPin()
         }
 

@@ -355,7 +355,7 @@ operators = []                 # saved operator names (up to 20)
 | any state with SOURCE present, before `ACQUIRING` | protection violation | `PROTECTION_FAULT` |
 | `ACQUIRING` / `VERIFYING` / `FINALIZING` / `COMPLETED` | protection violation | `SESSION_COMPROMISED` |
 | `PROTECTION_FAULT` / `SESSION_COMPROMISED` | operator acknowledges + SOURCE removed | `PRECHECK` (new session) |
-| `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH` | admin login with PIN | `ADMIN` |
+| `PRECHECK`, `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH` | admin login with PIN | `ADMIN` |
 | `ADMIN` | exit | `PRECHECK` |
 
 ### 8.3 General rules
@@ -436,7 +436,7 @@ Screen notes (M1):
 - S3 is shown once for each authorized TARGET before S4, as a UI-only view of `ACQUISITION_OPTIONS` (the daemon has no extra state). "Back" on S4 returns to it.
 - S2 and S3 have no "Back": removing the media is the way back, and the daemon follows the removal.
 - On S7, "New session" is enabled only after the TARGET is ejected. On X1, after "Acknowledge" the screen waits for the SOURCE to be removed.
-- The admin login opens from X3 ("Sign in as administrator") or from a 3 s press on the logo in `WAIT_SOURCE`. The PIN pad shows one dot per digit typed (no placeholders, so it does not suggest a PIN length) and the lockout countdown.
+- The admin login opens from X3 ("Sign in as administrator"), from the "Admin" button on S1 (`PRECHECK` and `WAIT_SOURCE`, so the clock does not have to be confirmed first) or from a 3 s press on the logo in those states. With media on the SOURCE port, removing it returns to S1 (S2 has no "Back"). The PIN pad shows one dot per digit typed (no placeholders, so it does not suggest a PIN length) and the lockout countdown.
 
 ### 9.4 Copy
 
@@ -487,7 +487,7 @@ Screen notes (M1):
 | `acknowledge_fault` | `PROTECTION_FAULT`, `SESSION_COMPROMISED` | Records the acknowledgment |
 | `eject_target` | `COMPLETED`, `ABORTED`, `ACQUISITION_ERROR`, `ACQUISITION_OPTIONS`, `READY_TO_ACQUIRE` | `sync`, unmount, TARGET back to RO |
 | `new_session` | `EJECTED`, `ABORTED`, `ACQUISITION_ERROR`, acknowledged faults | Moves to `PRECHECK` |
-| `admin_login` | `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH` | `{"pin":"..."}`; 5 failures → 5 min lockout |
+| `admin_login` | `PRECHECK`, `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH` | `{"pin":"..."}`; 5 failures → 5 min lockout |
 | `calibrate_begin` / `calibrate_capture` / `calibrate_save` / `calibrate_cancel` | `ADMIN` | Calibration wizard (§11, FR-001A) |
 | `export_internal_logs` | `ADMIN` with TARGET mounted | Copies internal logs to the TARGET |
 | `clock_zones` | any | Lists the time zones and the current one (FR-024) |
@@ -751,7 +751,7 @@ Acquisition is offline (NFR-010). Wi-Fi exists only to update the device: in adm
 
 ### FR-026 — Update from the admin screen
 
-"Check for updates" runs `git ls-remote` on the source clone recorded at installation, as its owner and without prompts, and lists release tags newer than the installed version (a pre-release such as `1.0.0.dev0` is older than `v1.0.0`) and, on a DEV build, the newest commit of the installed branch. "Install" asks for a second tap, records `UPDATE_STARTED` and starts `fieldimager-update` in its own systemd unit (`systemd-run --unit fieldimager-update`), so that it survives the reinstall; the screen shows its last lines until the device restarts. PIN and calibration are kept (§20.3). A private repository needs a read-only token saved once on the device (README); without it the check says so instead of hanging.
+"Check for updates" runs `git ls-remote` on the source clone recorded at installation, as its owner and without prompts, and lists release tags newer than the installed version (a pre-release such as `1.0.0.dev0` is older than `v1.0.0`) and, on a DEV build, the newest commit of the installed branch. "Install" asks for a second tap, records `UPDATE_STARTED` and starts `fieldimager-update` in its own systemd unit (`systemd-run --unit fieldimager-update`), so that it survives the reinstall; the screen shows its last lines until the device restarts. PIN and calibration are kept (§20.3). The repository is public, so no login is needed; if GitHub asks for one (a private fork), the check says so instead of hanging, and the README explains how to store a read-only token.
 
 **Acceptance:** without network the check reports it and offers nothing; `update_start` accepts only a target offered by the last check; a second start while one runs → `BUSY`.
 
@@ -1342,7 +1342,7 @@ Status (draft.7): M0 to M4 are implemented. M2 and M3 are verified in CI on a re
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0.0-draft.8 | 2026-11-29 | First calibration on the Pi (M5). §5.1: ports named by role, not by side; the reference Pi marks TARGET with a color. §20.2: the wizard captures on a tap, not on plug; USB 2 link on a USB 3 port is a warning. Daniel's requests after the first boot: FR-024 (time zone in the top bar, clock and zone changed with the PIN, `CLOCK_SET`), FR-025 (Wi-Fi only in admin mode, CHK-016, `WIFI_RADIO`, `WIFI_CONNECTED`; SR-015 and NFR-010 updated), FR-026 (update from the admin screen, `UPDATE_CHECKED`, `UPDATE_STARTED`); `clock` topic and new commands in §10.3. FR-001C/FR-005: 0-byte devices are shown with their reason instead of hidden. |
+| 1.0.0-draft.8 | 2026-11-29 | First calibration on the Pi (M5). §5.1: ports named by role, not by side; the reference Pi marks TARGET with a color. §20.2: the wizard captures on a tap, not on plug; USB 2 link on a USB 3 port is a warning. Daniel's requests after the first boot: FR-024 (time zone in the top bar, clock and zone changed with the PIN, `CLOCK_SET`), FR-025 (Wi-Fi only in admin mode, CHK-016, `WIFI_RADIO`, `WIFI_CONNECTED`; SR-015 and NFR-010 updated), FR-026 (update from the admin screen, `UPDATE_CHECKED`, `UPDATE_STARTED`); `clock` topic and new commands in §10.3. FR-001C/FR-005: 0-byte devices are shown with their reason instead of hidden. §9.3: visible "Admin" button on S1, admin login also from `PRECHECK`. FR-026: the repository is public, so updates need no token. |
 | 1.0.0-draft.7 | 2026-11-29 | M2 to M4 implemented. §13: free space is read through a read-only probe mount before write is enabled; dirty flags defined. §14.4: `-B` dropped (ewf-tools 20140814 bug), ASCII header fields, tool output events, verification defined for RAW and E01. §16.2: package binaries pinned in the device seal instead of the release manifest; shared layout table; closed directories. §16.3: `fieldimager.tools.release`. §5.2: PDF writer without Qt, devices read without `pyudev`. §7: `admin_pin` stored as one string. §12.2: `forbidden-packages.txt` format and masking. §20.2: `--dev` implies `--keep-ssh`; `fieldimager-admin` commands. §5.1: root-item scaling. |
 | 1.0.0-draft.6 | 2026-11-29 | M1 (simulation + UI). State machine additions found while implementing it (§8.2: removals in `READY_TO_ACQUIRE`, eject before acquisition, TARGET removed after completion, SOURCE removed during acquisition); R-4 resumes the interrupted log; R-6 one log per session with export to the TARGET; full topic list and `meta` in `hello`; `sim_*` commands; simulation band; screen notes in §9.3; root-item scaling instead of `QT_SCALE_FACTOR`; FR-022 describes what the M1 simulation does and does not do. |
 | 1.0.0-draft.5 | 2026-11-29 | M0 started. Default TARGET label changed to `TargetMedia` (chosen by Daniel) because exFAT labels hold at most 11 characters (FR-006); added FR-023 (chained audit log) with the exit codes of `fieldimager-verify-log`. |
