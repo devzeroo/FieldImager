@@ -50,7 +50,8 @@ The private key is written without a passphrase: keep it in a folder only you ca
 
 - **From the touch screen:** Admin → Software update → Check for updates lists the new tag; Install reinstalls and restarts. Calibration and the PIN are kept.
 - **From a shell:** `sudo fieldimager-update v1.0.1`.
-- **First install:** `git checkout v1.0.1 && sudo ./scripts/install.sh`.
+- **First install:** `git checkout v1.0.1 && sudo ./scripts/install.sh` (add `--keep-ssh` to keep remote maintenance).
+- **From a development build to the first release, keeping SSH:** the development build's updater does not remember SSH, so run it once from a shell: `git -C ~/FieldImager fetch --tags origin && git -C ~/FieldImager checkout v1.0.0 && sudo ~/FieldImager/scripts/install.sh --keep-ssh --no-pin && sudo reboot`.
 
 `install.sh` refuses a checkout whose files do not match the signed manifest.
 
@@ -58,6 +59,6 @@ The private key is written without a passphrase: keep it in a folder only you ca
 
 - The top bar shows **Trusted** instead of Dev build; reports and logs no longer say `DEV`.
 - Wi-Fi is turned off at boot and when admin mode exits; acquisition is blocked while it is on (CHK-016).
-- SSH is turned off unless the installer was run with `--keep-ssh`. Updates from the touch screen do not pass `--keep-ssh`.
+- SSH is turned off unless the installer was run with `--keep-ssh`. That choice is remembered (`/etc/fieldimager/keep-ssh`), so updates from the touch screen keep it; `sudo ./scripts/install.sh --no-ssh` turns SSH off for good.
 - Any change to an installed file, or to a sealed package binary, makes the device **Untrusted** until it is reinstalled from a signed release (or resealed by an administrator).
 - Updates offer only signed release tags; the development branch is no longer listed.

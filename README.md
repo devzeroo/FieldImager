@@ -297,7 +297,7 @@ Without a signed release tag the device can only be installed as a **development
 7. converts the desktop image to a kiosk (no `lightdm`, `multi-user.target`, `sg` unloaded);
 8. enables `fieldimager-integrity`, `fieldimagerd` and `fieldimager-ui`;
 9. asks for the **admin PIN** twice, writes the device seal and runs the integrity check once;
-10. disables SSH, unless `--keep-ssh` (implied by `--dev`).
+10. disables SSH, unless `--keep-ssh` (implied by `--dev`; `--keep-ssh` is remembered for later updates until `--no-ssh`).
 
 ### First boot: calibrate the ports
 
