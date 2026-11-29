@@ -37,6 +37,8 @@ def test_happy_path_to_ejected_and_new_session(tmp_path):
         names = sorted(p.name for p in folder.iterdir())
         assert "audit_log.jsonl" in names and "audit_log.sha256" in names
         assert "session_metadata.json" in names and "hashes.txt" in names
+        assert "session_report.pdf" in names  # FR-011
+        assert (folder / "session_report.pdf").read_bytes().startswith(b"%PDF")
         exported = verify_log(folder / "audit_log.jsonl", anchor=folder / "audit_log.sha256")
         assert exported.complete
         assert exported.final_hash == result["log"]["final_hash"]
@@ -379,6 +381,28 @@ def test_untrusted_software_blocks_everything(tmp_path):
         assert snap["integrity"]["details"]["path"] == "/opt/x.py"
         assert (await h.fails("confirm_clock", confirmed=True)).code == "INVALID_STATE"
         await h.stop()
+
+    run(main())
+
+
+@pytest.mark.req("FR-013")
+def test_a_broken_device_seal_is_recorded_as_seal_failure(tmp_path):
+    from fieldimager.core.model import Check, CheckStatus, IntegrityResult
+
+    async def main():
+        h = Harness(tmp_path)
+
+        async def broken_seal():
+            check = Check("CHK-002", "Device seal", CheckStatus.FAIL, "changed: device.json")
+            return IntegrityResult("UNTRUSTED", "1.0.0", (check,), "seal", {"path": "x"})
+
+        h.sim.integrity = broken_seal
+        await h.start()
+        assert h.state is S.UNTRUSTED
+        await h.stop()
+        lines = h.session_logs()[0].read_text().splitlines()
+        events = [json.loads(line)["event"] for line in lines]
+        assert "INTEGRITY_FAILURE" in events and "SEAL_FAILURE" in events
 
     run(main())
 

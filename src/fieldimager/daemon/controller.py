@@ -63,8 +63,21 @@ from fieldimager.daemon.machine import (
     Machine,
     Trigger,
 )
+from fieldimager.report.session import write_report
 
 log = logging.getLogger("fieldimagerd")
+
+
+def host_info() -> dict[str, str]:
+    """OS, kernel and board for the report (17.2)."""
+    info = {"kernel": os.uname().release, "os": "", "model": ""}
+    with contextlib.suppress(OSError):
+        for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
+            if line.startswith("PRETTY_NAME="):
+                info["os"] = line.split("=", 1)[1].strip('"')
+    with contextlib.suppress(OSError):
+        info["model"] = Path("/proc/device-tree/model").read_text(errors="replace").strip("\x00")
+    return info
 
 
 class InvariantError(RuntimeError):
@@ -190,6 +203,7 @@ class Controller:
         self._plan_current: AcquisitionPlan | None = None
         self._read: ReadResult | None = None
         self._read_s = 0.0
+        self._health_summary: dict[str, Any] = {"max_temp_c": 0.0, "warnings": 0}
         self.commands: dict[str, tuple[frozenset[State] | None, Callable[..., Awaitable[Any]]]] = {
             "hello": (None, self.cmd_hello),
             "rerun_precheck": (frozenset({S.PRECHECK}), self.cmd_rerun_precheck),
@@ -226,7 +240,7 @@ class Controller:
             "calibrate_save": (frozenset({S.ADMIN}), self.cmd_calibrate_save),
             "calibrate_cancel": (frozenset({S.ADMIN}), self.cmd_calibrate_cancel),
             "shutdown": (frozenset({S.WAIT_SOURCE, S.EJECTED, S.ADMIN}), self.cmd_shutdown),
-            "reboot": (frozenset({S.WAIT_SOURCE, S.EJECTED, S.ADMIN}), self.cmd_shutdown),
+            "reboot": (frozenset({S.WAIT_SOURCE, S.EJECTED, S.ADMIN}), self.cmd_reboot),
             "sim_plug": (None, self.cmd_sim_plug),
             "sim_unplug": (None, self.cmd_sim_unplug),
             "sim_violate": (None, self.cmd_sim_violate),
@@ -256,6 +270,8 @@ class Controller:
             asyncio.create_task(self._monitor_loop(), name="monitor"),
             asyncio.create_task(self._health_loop(), name="health"),
         ]
+        if hasattr(self.backend, "run"):
+            self._tasks.append(asyncio.create_task(self.backend.run(), name="backend"))
         if self.sim is not None and hasattr(self.sim, "run_steps"):
             self._tasks.append(asyncio.create_task(self.sim.run_steps(), name="scenario"))
 
@@ -283,6 +299,9 @@ class Controller:
         self._publish("integrity", result.to_dict())
         if not result.trusted:
             self._emit("INTEGRITY_FAILURE", Severity.CRITICAL, dict(result.details))
+            seal = next((c for c in result.checks if c.id == "CHK-002" and c.failed), None)
+            if seal is not None:
+                self._emit("SEAL_FAILURE", Severity.CRITICAL, {"check": seal.value})
             await self._go(T.INTEGRITY_FAILED, result.reason or "integrity check failed")
         elif not self.backend.calibrated():
             await self._go(T.NOT_CALIBRATED, "device.json missing")
@@ -559,6 +578,9 @@ class Controller:
                 text=f"{where} {info.model}",
                 **ctx,
             )
+            if event.port is not None and info.link.startswith("USB 2"):
+                self._emit("PORT_LINK_USB2", Severity.WARNING, {"link": info.link}, **ctx)
+                self._alert("warn", f"The {where} media is linked at USB 2 speed: it will be slow.")
             if event.port is None:
                 self._emit("UNAUTHORIZED_PORT_DEVICE", Severity.WARNING, **ctx)
                 self._alert("warn", "Storage on an unknown port is ignored and stays read-only.")
@@ -876,6 +898,11 @@ class Controller:
             block_size=self.config.imaging.block_size_mib << 20,
             bad_sector_limit=self.config.imaging.bad_sector_limit,
             segment_bytes=self.config.imaging.e01_segment_bytes,
+            case=opts.case,
+            evidence=opts.evidence,
+            examiner=opts.operator,
+            description=opts.description,
+            notes=opts.notes,
         )
 
     def _file_base(self) -> str:
@@ -902,6 +929,10 @@ class Controller:
                 await self._acquisition_failed(T.ACQ_FAILED, exc)
             return
         async with self._lock:
+            if read.tool_exit is not None:
+                for line in read.tool_output[-10:]:
+                    self._log_quiet("E01_TOOL_OUTPUT", {"line": line})
+                self._emit("E01_TOOL_EXITED", data={"code": read.tool_exit})
             for lba, count in read.bad_ranges:
                 self._emit("READ_ERROR_RANGE", Severity.WARNING, {"lba": lba, "count": count})
             self._emit(
@@ -1010,6 +1041,10 @@ class Controller:
 
     async def _acquisition_failed(self, trigger: Trigger, exc: AcquisitionFailure) -> None:
         percent = self._percent()
+        output = exc.data.pop("output", None)
+        if output:
+            for line in output:
+                self._log_quiet("E01_TOOL_OUTPUT", {"line": str(line)})
         self._emit(exc.event, Severity.ERROR, {"message": exc.message, **exc.data})
         if exc.event != "ACQ_ERROR":
             self._emit("ACQ_ERROR", Severity.ERROR, {"cause": exc.event})
@@ -1027,12 +1062,20 @@ class Controller:
         self._publish("result", self.result)
 
     def _finish_session(self, outcome: str, summary: dict[str, Any]) -> bool:
-        """Write metadata, close and anchor the log, copy it to the TARGET if mounted."""
+        """Write metadata, close and anchor the log, write the report, copy all to the TARGET."""
         if not (self.session is not None):  # invariant; raises even with python -O
             raise InvariantError("self.session is not None")
         session = self.session
-        if self.result is not None:
-            self._write_json(session.dir / "session_metadata.json", self._metadata(outcome))
+        metadata = self._metadata(outcome)
+        self._write_json(session.dir / "session_metadata.json", metadata)
+        self._emit(
+            "REPORT_GENERATED",
+            data={
+                "files": ["session_metadata.json", "session_report.pdf"]
+                + (["hashes.txt"] if (session.dir / "hashes.txt").exists() else []),
+                "note": "the PDF is written right after this log is closed, with its final hash",
+            },
+        )
         anchor = self._rotate_session(outcome, summary)
         log_info = {
             "final_hash": anchor.final_hash,
@@ -1045,6 +1088,10 @@ class Controller:
             self.result["log"] = log_info
         if self.fault is not None:
             self.fault["log"] = log_info
+        try:
+            write_report(session.dir / "session_report.pdf", metadata, log_info)
+        except Exception:  # the log is already closed and anchored; the report is a copy
+            log.exception("report failed")
         exported = self._export(session)
         return exported
 
@@ -1061,11 +1108,29 @@ class Controller:
         )
         folder.mkdir(parents=True, exist_ok=True)
         copied = []
-        for name in ("audit_log.jsonl", "audit_log.sha256", "session_metadata.json", "hashes.txt"):
-            src = session.dir / name
-            if src.exists():
-                shutil.copy2(src, folder / name)
-                copied.append(name)
+        names = (
+            "audit_log.jsonl",
+            "audit_log.sha256",
+            "session_metadata.json",
+            "session_report.pdf",
+            "hashes.txt",
+        )
+        try:
+            for name in names:
+                src = session.dir / name
+                if src.exists():
+                    shutil.copy2(src, folder / name)
+                    copied.append(name)
+            baseline = getattr(self.backend, "baseline_files", lambda: [])()
+            if baseline:
+                (folder / "software_baseline").mkdir(exist_ok=True)
+                for src in baseline:
+                    shutil.copy2(src, folder / "software_baseline" / src.name)
+                    copied.append(f"software_baseline/{src.name}")
+            os.sync()
+        except OSError as exc:
+            self._emit("WRITE_ERROR", Severity.ERROR, {"message": f"export failed: {exc}"})
+            return False
         self._emit(
             "EXPORT_COPIED", data={"session": session.id, "files": copied, "folder": folder.name}
         )
@@ -1102,11 +1167,10 @@ class Controller:
             "format": plan.image_format,
             "violations": self.source.violations if self.source else 0,
             "simulated": self.sim is not None,
+            "files": list(read.files),
+            "bad_ranges": [list(r) for r in read.bad_ranges],
+            "command": list(read.command),
         }
-        self._emit(
-            "REPORT_GENERATED",
-            data={"files": ["session_metadata.json", "hashes.txt"], "pdf": "pending (M3)"},
-        )
         self._finish_session(
             "completed" if verify.match else "verify_mismatch",
             {"sha256": read.sha256, "verified": verify.match},
@@ -1121,14 +1185,45 @@ class Controller:
         self._publish("result", self.result)
 
     def _metadata(self, outcome: str) -> dict[str, Any]:
+        baseline = getattr(self.backend, "baseline", lambda: {})()
+        integrity = self.integrity
+        mode = "SIM" if self.sim is not None else (integrity.status if integrity else "")
+        source = self.source
+        target = self.target
         return {
-            "schema": "fieldimager/session_metadata/v1-draft",
+            "schema": "fieldimager/session_metadata/v1",
             "session": self.session.id if self.session else None,
             "outcome": outcome,
-            "software": {"version": __version__, "backend": self.backend.name},
+            "started_at": format_ts(self.session.opened) if self.session else "",
+            "finished_at": format_ts(self.clock.now()),
+            "clock_confirmed_at": format_ts(self.clock_confirmed) if self.clock_confirmed else "",
+            "software": {
+                "version": __version__,
+                "backend": self.backend.name,
+                "mode": mode,
+                "integrity": integrity.status if integrity else "",
+                **{k: v for k, v in baseline.items() if k not in ("mode", "integrity")},
+            },
+            "host": host_info(),
             "options": self.options.values(),
-            "source": self.source.info.to_dict() if self.source else None,
-            "target": self.target.info.to_dict() if self.target else None,
+            "source": source.info.to_dict() if source else None,
+            "protection": {
+                "checks_ok": source.checks_ok,
+                "checks_total": source.checks_total,
+                "violations": source.violations,
+            }
+            if source
+            else None,
+            "target": target.info.to_dict() if target else None,
+            "target_state": {
+                "status": target.status,
+                "free_bytes": target.decision.free_bytes if target.decision else 0,
+                "partition": target.decision.partition if target.decision else "",
+                "folder": self._plan_current.target_dir.name if self._plan_current else "",
+            }
+            if target
+            else None,
+            "health": dict(self._health_summary),
             "result": {k: v for k, v in (self.result or {}).items() if k != "log"},
         }
 
@@ -1144,10 +1239,13 @@ class Controller:
             try:
                 sample = await self.backend.health()
                 self.health = sample.to_dict()
+                summary = self._health_summary
+                summary["max_temp_c"] = max(summary.get("max_temp_c", 0.0), sample.temp_c)
                 self._publish("health", self.health)
                 if self.state in (S.ACQUIRING, S.VERIFYING):
                     self._log_quiet("HEALTH_SAMPLE", self.health)
                 if sample.warning and not self._health_warned:
+                    summary["warnings"] = summary.get("warnings", 0) + 1
                     self._emit("HEALTH_WARNING", Severity.WARNING, self.health)
                     if sample.temp_c >= 85:
                         self._alert("fault", "The device is overheating. Improve cooling.")
@@ -1273,10 +1371,9 @@ class Controller:
             },
         )
         if plan.image_format == "E01":
-            self._emit(
-                "E01_TOOL_STARTED",
-                data={"argv": ["ewfacquirestream", "..."], "simulated": self.sim is not None},
-            )
+            command_for = getattr(self.backend, "command_for", None)
+            argv = command_for(plan) if command_for else ["ewfacquirestream", "(simulated)"]
+            self._emit("E01_TOOL_STARTED", data={"argv": argv, "simulated": self.sim is not None})
         self.progress = {
             "phase": "reading",
             "bytes": 0,
@@ -1416,9 +1513,16 @@ class Controller:
         self._publish("admin", self._admin_data())
         return {}
 
-    async def cmd_shutdown(self) -> dict[str, Any]:
-        self._emit("SHUTDOWN_REQUESTED", data={"simulated": self.sim is not None})
+    async def cmd_shutdown(self, action: str = "poweroff") -> dict[str, Any]:
+        self._emit("SHUTDOWN_REQUESTED", data={"action": action, "simulated": self.sim is not None})
+        power = getattr(self.backend, "power", None)
+        if power is not None and self.sim is None:
+            task = asyncio.create_task(power(action), name="power")
+            self._tasks.append(task)
         return {"simulated": self.sim is not None}
+
+    async def cmd_reboot(self) -> dict[str, Any]:
+        return await self.cmd_shutdown("reboot")
 
     # -- simulation ------------------------------------------------------------------------
 
