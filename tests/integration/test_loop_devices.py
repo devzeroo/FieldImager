@@ -361,3 +361,37 @@ def test_full_session_on_loop_devices_writes_the_package(tmp_path, loops):
     } <= set(files)
     assert log_ok.complete, log_ok.to_dict()
     assert blockdev.get_ro(target) and blockdev.get_ro(f"{target}p1")
+
+
+@pytest.mark.req("FR-006E", "SR-004")
+def test_a_dirty_target_is_repaired_and_left_read_only(tmp_path, loops):
+    disk = loops.make(256, partition=True, fs="ext4", label="TargetMedia")
+    part = f"{disk}p1"
+    subprocess.run(["debugfs", "-w", "-R", "ssv state 0", part], check=True, capture_output=True)
+    names = {Path(disk).name: Port.TARGET}
+    paths = HostPaths(Path("/"), run_dir=tmp_path / "run", var_dir=tmp_path / "v")
+    manager = DeviceManager(
+        paths,
+        DeviceFile({}),
+        pattern=re.compile(f"^{Path(disk).name}$"),
+        usb_only=False,
+        classifier=lambda d: (names.get(d.name), False),
+    )
+    manager.scan_once()
+    manager.scan_once()
+    info = manager.present(Port.TARGET)
+    assert info.partitions[0].dirty and blockdev.get_ro(disk) and blockdev.get_ro(part)
+    backend = HardwareBackend(
+        paths, Config(), manager=manager, require_service_result=False, integrity_fn=trusted
+    )
+    source = info.__class__(
+        **{**info.__dict__, "serial": "x", "node": "/dev/sdz", "size_bytes": 16 << 20}
+    )
+    decision = policy.evaluate_target(info, source, run(backend.target_free_bytes(info)), Config())
+    assert not decision.ok and decision.repairable
+    fixed, last = run(backend.repair_target(info))
+    assert not fixed.partitions[0].dirty, last
+    assert blockdev.get_ro(disk) and blockdev.get_ro(part)  # read-only again
+    assert not manager.rw_allowed
+    free = run(backend.target_free_bytes(fixed))
+    assert policy.evaluate_target(fixed, source, free, Config()).ok

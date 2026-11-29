@@ -122,6 +122,14 @@ class Backend(Protocol):
 
     async def target_free_bytes(self, device: DeviceInfo) -> int: ...
 
+    async def repair_target(self, device: DeviceInfo) -> tuple[DeviceInfo, str]:
+        """Run the file system checker on the authorized TARGET volume (FR-006E).
+
+        Returns the device read again and the checker's last line; raises
+        ``AcquisitionFailure`` when the volume is still not clean.
+        """
+        ...
+
     async def mount_target(self, device: DeviceInfo) -> Path: ...
 
     async def eject_target(self) -> None: ...

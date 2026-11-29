@@ -53,6 +53,8 @@ BINARIES: tuple[str, ...] = (
     "/usr/sbin/blkid",
     "/usr/bin/mount",
     "/usr/bin/umount",
+    "/usr/sbin/fsck.exfat",
+    "/usr/sbin/e2fsck",
     "/usr/bin/cage",
     "/usr/bin/python3",
 )

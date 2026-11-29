@@ -130,6 +130,7 @@ def _device(raw: dict[str, Any]) -> SimDevice:
                 size_bytes=int(p["size"]),
                 fs=str(p.get("fs", "")),
                 label=str(p.get("label", "")),
+                dirty=bool(p.get("dirty", False)),
             )
             for p in raw.get("partitions", [])
         )

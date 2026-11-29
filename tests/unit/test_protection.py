@@ -120,3 +120,36 @@ def test_target_commands_report_their_error(tmp_path):
     with pytest.raises(target.TargetError):
         target._run(["/bin/sh", "-c", "exit 3"])
     assert not target.is_mount_point(tmp_path / "nowhere")
+
+
+@pytest.mark.req("FR-006E", "SR-004")
+def test_repair_opens_only_the_target_for_the_checker(monkeypatch):
+    import subprocess
+
+    from fieldimager.protection import target
+
+    runs = []
+
+    def fake_run(argv, **kwargs):
+        runs.append(argv)
+        code = 1 if argv[0].endswith("fsck.exfat") else 8
+        return subprocess.CompletedProcess(argv, code, "fixed: 1 error\n", "")
+
+    monkeypatch.setattr(target.subprocess, "run", fake_run)
+    flags = []
+    last = target.repair("/dev/sdb", "/dev/sdb1", "exfat", lambda n, ro: flags.append((n, ro)))
+    assert last == "fixed: 1 error"
+    assert runs == [["/usr/sbin/fsck.exfat", "-y", "/dev/sdb1"]]
+    assert flags == [
+        ("/dev/sdb", False),
+        ("/dev/sdb1", False),
+        ("/dev/sdb1", True),
+        ("/dev/sdb", True),
+    ]
+    flags.clear()
+    with pytest.raises(target.TargetError, match="exit 8"):
+        target.repair("/dev/sdb", "/dev/sdb", "ext4", lambda n, ro: flags.append((n, ro)))
+    assert runs[-1] == ["/usr/sbin/e2fsck", "-f", "-y", "/dev/sdb"]
+    assert flags == [("/dev/sdb", False), ("/dev/sdb", True)]  # back to RO on failure too
+    with pytest.raises(target.TargetError, match="no checker"):
+        target.repair("/dev/sdb", "/dev/sdb1", "vfat", lambda n, ro: None)

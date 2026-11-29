@@ -147,6 +147,14 @@ Screen {
                   : "Date and time not confirmed yet"
         }
         Item { Layout.fillWidth: true }
+        Btn {
+            // Visible way into admin mode (calibration, clock, Wi-Fi, update); PIN required.
+            objectName: "adminButton"
+            kind: "ghost"
+            text: "Admin"
+            icon: "gear"
+            onClicked: screen.app.openPin()
+        }
         Hint { visible: screen.ready; text: "Waiting for the source…" }
         Btn {
             visible: screen.failed

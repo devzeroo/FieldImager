@@ -168,7 +168,7 @@ def test_update_check_lists_newer_releases_and_the_branch_head(tmp_path):
         {(*git, "ls-remote"): (128, "", "fatal: could not read Username for 'https://github.com'")}
     )
     info = asyncio.run(HostSystem(HostPaths(tmp_path), denied).update_check(dev=False))
-    assert "private" in info.error and info.available == []
+    assert "login" in info.error and info.available == []
 
 
 @pytest.mark.req("FR-026")
