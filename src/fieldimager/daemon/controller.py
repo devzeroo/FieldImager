@@ -634,6 +634,10 @@ class Controller:
             return
 
         self._emit("DEVICE_REMOVED", text=f"{where} {info.model}", **ctx)
+        if self.state is S.PRECHECK and event.port is not None:
+            # CHK-007 asks for the ports to be empty: re-check as soon as media leaves.
+            await self._run_precheck()
+            return
         if event.port is Port.SOURCE:
             await self._source_removed(info)
         elif event.port is Port.TARGET:
