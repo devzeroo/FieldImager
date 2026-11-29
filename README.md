@@ -172,7 +172,7 @@ The touch UI runs as an unprivileged user and only shows state and sends command
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/fieldimager-architecture-dark.svg">
-  <img src="docs/media/diagrams/fieldimager-architecture-light.svg" alt="FieldImager architecture: touch UI over a Unix socket to the root daemon (controller, policy, hardware backend, device manager, SOURCE guard, imaging pipeline, RAW/E01 sinks, TARGET control, report and export), the integrity service, the audit log, the udev RO rule, and the SOURCE and TARGET media">
+  <img src="docs/media/diagrams/fieldimager-architecture-light.svg" width="100%" alt="FieldImager architecture: touch UI over a Unix socket to the root daemon (controller, policy, hardware backend, device manager, SOURCE guard, imaging pipeline, RAW/E01 sinks, TARGET control, report and export), the integrity service, the audit log, the udev RO rule, and the SOURCE and TARGET media">
 </picture>
 
 | Module | Responsibility |
@@ -196,7 +196,7 @@ State lives only in the daemon: if the UI restarts, it reconnects and shows the 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/fieldimager-session-dark.svg">
-  <img src="docs/media/diagrams/fieldimager-session-light.svg" alt="Session lifecycle: Boot, Pre-check, Media checks, Acquiring, Verifying, Completed; exits to Untrusted, Admin mode, Fault, Rejected, Compromised and Stopped">
+  <img src="docs/media/diagrams/fieldimager-session-light.svg" width="100%" alt="Session lifecycle: Boot, Pre-check, Media checks, Acquiring, Verifying, Completed; exits to Untrusted, Admin mode, Fault, Rejected, Compromised and Stopped">
 </picture>
 
 This view is simplified. The full machine has 22 states (`WAIT_SOURCE`, `VALIDATE_TARGET`, `READY_TO_ACQUIRE`, `FINALIZING`, `EJECTED`…) and a complete transition table in [SDD §8](docs/SDD.md#8-session-state-machine).
@@ -207,7 +207,7 @@ The TARGET is validated **while its disk is still read-only**, in a fixed order,
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/fieldimager-target-gate-dark.svg">
-  <img src="docs/media/diagrams/fieldimager-target-gate-light.svg" alt="TARGET write gate: right port, TargetMedia label, exFAT or ext4 and clean, enough space, then setrw and mount; any failure rejects the target and keeps it read-only; a dirty volume can be repaired">
+  <img src="docs/media/diagrams/fieldimager-target-gate-light.svg" width="100%" alt="TARGET write gate: right port, TargetMedia label, exFAT or ext4 and clean, enough space, then setrw and mount; any failure rejects the target and keeps it read-only; a dirty volume can be repaired">
 </picture>
 
 1. On the calibrated TARGET port, and a different device from the SOURCE.
