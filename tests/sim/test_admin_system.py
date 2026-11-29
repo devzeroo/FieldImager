@@ -129,18 +129,18 @@ def test_update_from_the_admin_screen(tmp_path):
         await h.cmd("admin_login", pin=PIN)
         offline = (await h.cmd("update_check"))["update"]
         assert "Wi-Fi" in offline["error"] and offline["available"] == []
-        assert (await h.fails("update_start", target="v1.0.2")).code == "INVALID_ARGS"
+        assert (await h.fails("update_start", target="v1.0.3")).code == "INVALID_ARGS"
 
         await h.cmd("wifi_scan")
         await h.cmd("wifi_connect", ssid="Guest")
         update = (await h.cmd("update_check"))["update"]
-        assert update["available"] == ["v1.0.2"]  # v1.0.1 is the installed version
+        assert update["available"] == ["v1.0.3"]  # v1.0.2 is the installed version
         assert (await h.fails("update_start", target="dev")).code == "INVALID_ARGS"
-        out = (await h.cmd("update_start", target="v1.0.2"))["update"]
-        assert out["running"] is True and h.sim.system.update_target == "v1.0.2"
+        out = (await h.cmd("update_start", target="v1.0.3"))["update"]
+        assert out["running"] is True and h.sim.system.update_target == "v1.0.3"
         started = logged(h, "UPDATE_STARTED")[-1]["data"]
-        assert started["to"] == "v1.0.2"
-        assert (await h.fails("update_start", target="v1.0.2")).code == "BUSY"
+        assert started["to"] == "v1.0.3"
+        assert (await h.fails("update_start", target="v1.0.3")).code == "BUSY"
         await h.stop()
 
     run(main())
