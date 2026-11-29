@@ -1,6 +1,6 @@
 # FieldImager — Software Design Document (SDD)
 
-> **Version:** 1.0.0-draft.6
+> **Version:** 1.0.0-draft.7
 > **Status:** draft for review (supersedes "Portable Imager" v0.1.5)
 > **Approach:** Spec-Driven Development
 > **Target platform:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS 64-bit (Debian 13 "trixie", the desktop image already installed, run in kiosk mode) + RTK CX101 10.1" 1920×1200 touch display in landscape (HDMI)
@@ -145,7 +145,7 @@ The notice appears on the boot screen, in the "About" menu and in the footer of 
 | Cooling | Official Active Cooler or equivalent | Long acquisitions throttle the SoC without active cooling. Not yet installed on the reference device (risk R-HW-2, §4.5). |
 | System storage | microSD ≥ 32 GB (current reference: 64 GB) or NVMe through an M.2 HAT | With microSD, prefer a high-endurance A2 card. Internal logs live in `/var/lib/fieldimager`. |
 | RTC | Pi 5 built-in RTC + rechargeable battery (official ML-2020/ML-2032) | Without a battery the time is lost without network (see CHK-010). |
-| Display | RTK CX101, 10.1", 1920×1200 at ~60 Hz, landscape, HDMI-A-1 (active area ≈ 220×130 mm, ≈ 222 ppi). USB touch `0416:c168` ("TSTP CTouch"), libinput, identity matrix | The UI uses 1280×800 logical pixels with `QT_SCALE_FACTOR=1.5`. The touch controller uses one USB 2 port. |
+| Display | RTK CX101, 10.1", 1920×1200 at ~60 Hz, landscape, HDMI-A-1 (active area ≈ 220×130 mm, ≈ 222 ppi). USB touch `0416:c168` ("TSTP CTouch"), libinput, identity matrix | The UI lays out 1280×800 logical pixels and scales its root item by 1.5 (§9.1). The touch controller uses one USB 2 port. |
 | External ports | The Pi 5's 2× USB 3 ports (blue), wired to the panel with short extensions | The two USB 3 ports are on different xHCI controllers in the RP1, so each port gets full bandwidth. |
 | Internal ports | 2× USB 2 | One is used by the display's touch controller. The other may take a keyboard. Storage on them is ignored and kept RO. |
 
@@ -186,11 +186,11 @@ SOURCE is on the **left** and TARGET on the **right** of the panel. The UI mirro
 | Kiosk | `cage` (single-application Wayland compositor) started by a systemd unit on `tty1` |
 | Language | The distribution's Python 3 (3.13 on trixie) |
 | UI | PySide6 (Qt 6) with Qt Quick/QML and Qt Virtual Keyboard, from `apt` |
-| Devices | `pyudev`, sysfs, `/proc/self/mountinfo`, `blkid`, `blockdev` |
+| Devices | sysfs and `/run/udev/data` read directly (no `pyudev`), `/proc/<pid>/mountinfo` of every mount namespace, `blkid -p`, `BLKROSET`/`BLKROGET` ioctls |
 | Cryptography | `python3-cryptography` (Ed25519), `hashlib` (SHA-256/MD5) |
 | E01 | `ewf-tools` (`ewfacquirestream`, `ewfverify`, `ewfinfo`) |
 | TARGET file systems | `exfatprogs` (kernel exFAT driver), `e2fsprogs` |
-| PDF | Qt's own `QPdfWriter`/`QTextDocument` (no extra dependency) |
+| PDF | A small text-only PDF writer in `fieldimager.report` (standard Type 1 fonts, A4). The daemon does not load Qt, so the report needs no extra dependency and is identical in simulation and on the device |
 
 **Dependency rule:** v1.0 does not use `pip`. Every dependency comes from the distribution's `apt`, so versions are tracked by `dpkg` and the device works offline after installation. Exact package names live in `system/packages.txt` and are checked by `install.sh`.
 
@@ -247,7 +247,7 @@ SOURCE is on the **left** and TARGET on the **right** of the panel. The UI mirro
 | `fieldimager.sim` | Simulated backend for devices, power and clock | both (SIM mode) |
 | `fieldimager.ui` | PySide6 app, Qt models exposed to QML, socket client | UI |
 | `fieldimager.ui/qml` | Screens, components and theme | UI |
-| `fieldimager.tools` | `fieldimager-admin`, `fieldimager-verify-log`, `make-manifest`, `sign-manifest` | CLI |
+| `fieldimager.tools` | `fieldimager-admin`, `fieldimager-verify-log`, `release` (keygen, manifest, sign, verify), `deploy` (used by `install.sh`), `ui_preview` | CLI |
 
 Rule: `fieldimager.ui` does **not** import `devices`, `protection` or `imaging`. An import test in CI enforces this.
 
@@ -552,7 +552,8 @@ Admin-mode wizard: (1) "Plug any USB stick into the **SOURCE** port" → capture
       }
     }
   },
-  "admin_pin": {"kdf": "scrypt", "n": 32768, "r": 8, "p": 1, "salt": "…", "hash": "…"}
+  "admin_pin": "scrypt$32768$8$1$<salt base64>$<hash base64>",
+  "calibrated_at": "2026-11-29T10:00:00-03:00"
 }
 ```
 
@@ -758,7 +759,7 @@ The `10-` prefix makes the rule run before the standard storage rules (`60-`). T
 - make sure no `fstab` entry or mount unit refers to USB devices;
 - disable `systemd-gpt-auto-generator` (`systemd.gpt_auto=0` in `cmdline.txt`).
 
-The list is checked by CHK-005 against `system/forbidden-packages.txt`.
+The list is checked by CHK-005 against `system/forbidden-packages.txt`: one package per line, followed by the systemd units it brings (`udisks2 udisks2.service`). A package that is installed, or a unit of it that is not masked, fails the check. When purging a package would remove others the system needs (the desktop image pulls `udisks2` in through its file manager), `install.sh` masks its units instead.
 
 ### 12.3 SOURCE checks
 
@@ -790,10 +791,10 @@ Validation flow, in this order, each step recorded:
 3. identity distinct from SOURCE (SR-006);
 4. `blkid -p` on each partition, without mounting: find exactly one with `LABEL=authorized_label` (`TARGET_LABEL_READ`);
 5. allowed file system (FR-006B);
-6. `fsck` is **not** run; if the file system is marked dirty, reject with `TARGET_FS_DIRTY` ("Check the media on another computer");
+6. `fsck` is **not** run; if the file system is marked dirty, reject with `TARGET_FS_DIRTY` ("Check the media on another computer"). The flag is read from the superblock without mounting: ext4 `s_state` not clean, `s_errors` or `needs_recovery`; exFAT `VolumeFlags` bit 1 (VolumeDirty);
 7. re-verify integrity (FR-016);
-8. `setrw` + mount (FR-006A);
-9. free space (FR-006C); if insufficient, unmount, return to RO and reject;
+8. free space (FR-006C), read before any write is enabled: the partition is mounted read-only at `/run/fieldimager/probe` (`ro,nosuid,nodev,noexec`, plus `noload` for ext4 so no journal is replayed), measured with `statvfs` and unmounted; if insufficient, reject;
+9. `setrw` on the disk and the partition, then mount `rw,nosuid,nodev,noexec,noatime` at `/run/fieldimager/target` (FR-006A); any failure puts both back to RO;
 10. create the session directory `FI_<YYYYMMDD-HHMMSS>_<short-session>/` and test writing with a temporary file.
 
 ---
@@ -839,18 +840,21 @@ Writes sequentially to `<name>.dd.part`; at the end it runs `fsync` and renames 
 
 ### 14.4 E01Sink
 
-Reference command line (validate flags against the trixie version during implementation):
+Command line (checked against `ewf-tools` 20140814, the version in Debian trixie):
 
 ```text
-ewfacquirestream -t <target>/<name> -f encase6 -c deflate:fast -S 2GiB \
-  -B <size_in_bytes> -P <logical_sector> -m fixed -M physical -d sha256 \
+ewfacquirestream -t <target>/<name> -f encase6 -c <none|fast|best> -S <segment_bytes> \
+  -P <logical_sector> -m fixed -M physical -d sha256 \
   -C "<case>" -E "<evidence>" -e "<examiner>" -D "<description>" -N "<notes>" -q
 ```
 
+- `-B <size>` is **not** passed: with 20140814, a size that is not a multiple of the 32 KiB chunk produces an image that `ewfverify` rejects ("MD5 hash stored: N/A"). The tool reads to the end of `stdin` instead, and the daemon checks the byte count itself.
+- Text fields are folded to ASCII before they are passed, because the tool stores header values in a single-byte code page.
+
 - `stdin` receives the reader's stream; `stdout`/`stderr` are captured line by line and recorded (`E01_TOOL_OUTPUT`, sampled).
-- Text fields are passed as separate arguments (no shell), limited to 256 characters and without control characters.
-- Exit code ≠ 0 → `ACQUISITION_ERROR`.
-- Verification with `ewfverify -d sha256 <name>.E01`.
+- Text fields are passed as separate arguments (no shell), limited to 256 characters and without control characters. The exact argument list is recorded in `E01_TOOL_STARTED`.
+- Exit code ≠ 0 → `ACQUISITION_ERROR`; the last lines of output and the exit code are recorded in `E01_TOOL_OUTPUT` and `E01_TOOL_EXITED`.
+- Verification with `ewfverify -d sha256 <name>.E01`: both the stored and the recomputed SHA-256 must equal the hash computed while reading. RAW verification drops the page cache for the image file and reads it back.
 
 ### 14.5 Expected performance
 
@@ -937,7 +941,7 @@ The catalog has a single source of truth in `fieldimager/audit/events.py`; §15.
 | Level | Covers | Signed/sealed by | Changes when |
 |---|---|---|---|
 | **Release baseline** | Release files and system configuration shipped by the project | Ed25519 release private key, off the device | Every release |
-| **Device seal** | `fieldimager.toml`, `device.json` | SHA-256 written by the daemon to `seal.json` | Only through calibration/configuration in admin mode, always audited |
+| **Device seal** | `fieldimager.toml`, `device.json`, package binaries (§16.2) | SHA-256 written to `/var/lib/fieldimager/seal.json` by the installer, the calibration wizard or `fieldimager-admin` | Only through installation, calibration or configuration in admin mode, always audited |
 
 ### 16.2 Manifest content
 
@@ -961,17 +965,18 @@ The catalog has a single source of truth in `fieldimager/audit/events.py`; §15.
 }
 ```
 
-- Covered: all release code and QML, tools, systemd units, udev rule, `modprobe.d`, public key, `ewfacquirestream`, `ewfverify`, `blockdev`, `blkid`.
+- Covered by the release manifest: all release code and QML, tools, systemd units, udev rule, `modprobe.d`, `tmpfiles.d`, PAM file, `/usr/local/sbin` wrappers and the public key. The table of what goes where is `fieldimager.integrity.layout`, shared by the installer, the manifest tool and the integrity service, so they cannot disagree. Directories owned by FieldImager (`/opt/fieldimager/lib`) are closed: an extra file there is `UNTRUSTED`.
+- Package binaries (`ewfacquirestream`, `ewfverify`, `blockdev`, `blkid`, `mount`, `umount`, `cage`, `python3`) are pinned in the **device seal** at installation, not in the release manifest: their hashes depend on the exact Debian build on each device, which a release made off the device cannot know. A changed binary after installation is `UNTRUSTED` until an administrator reseals (`fieldimager-admin`, audited).
 - System libraries are **not** hashed; their versions go in `packages` and are **compared and recorded** (difference = warning, not a block), so security `apt upgrade`s do not break the device.
-- Package binaries (`ewfacquirestream`, `blockdev`) have hashes that depend on the Debian version; the release manifest is generated on a reference Pi with the same versions. If a hash differs because a package was updated, the state is `UNTRUSTED` until a new release.
 
 ### 16.3 Release process (off the device)
 
 ```text
 approved tag vX.Y.Z
   → CI/release workstation: staging identical to the device's /opt
-  → tools/make-manifest → release/manifest.json
-  → tools/sign-manifest (private key on an offline token/file) → release/manifest.sig
+  → python3 -m fieldimager.tools.release manifest --version X.Y.Z → release/manifest.json
+  → python3 -m fieldimager.tools.release sign --key <offline key> → release/manifest.sig
+  → python3 -m fieldimager.tools.release verify (also run by install.sh)
   → commit "release: vX.Y.Z" + signed tag
 ```
 
@@ -992,7 +997,7 @@ fieldimager-ui.service (After fieldimagerd)
 
 ### 16.5 Development mode
 
-`install.sh --dev` installs the current checkout without a signature. The integrity service generates a local manifest and the state is `DEV`:
+`install.sh --dev` installs the current checkout without a signature. The installer writes a local manifest of what it installed (`/var/lib/fieldimager/manifest.local.json`) and the state is `DEV`:
 
 - permanent banner "DEVELOPMENT BUILD — do not use on real cases" in the top bar;
 - acquisition allowed, but report and log are marked `"build":"DEV"` on every page;
@@ -1140,16 +1145,25 @@ sudo reboot
 
 What `install.sh` does (idempotent; stops at the first error with a clear message):
 
-1. Checks hardware (`/proc/device-tree/model` contains "Raspberry Pi 5"), OS (trixie, arm64) and that it is on a tag (or `--dev`). If it detects a desktop image (`lightdm` or `labwc` installed), it converts it to kiosk: disables `lightdm` and graphical autologin, sets `multi-user.target` as default, disables `pcmanfm` automount and handles `udisks2`/`gvfs` per §12.2. Desktop packages stay installed; `sudo fieldimager-admin desktop-mode on` temporarily returns to the desktop for maintenance (recorded in the log and flagged by CHK-015).
-2. Verifies the tag's `release/manifest.sig` with `keys/release-pubkey.pem` (refuses unsigned, except `--dev`).
-3. `apt install` from `system/packages.txt`; `apt purge` from `system/forbidden-packages.txt`.
-4. Creates the `fieldimager` user (no password, no login shell, not in `disk`/`sudo`) and group.
-5. Copies the release to `/opt/fieldimager` (root, `0755`/`0644`), installs rules, units, `modprobe.d`, public key and default configuration.
-6. Adjusts `config.txt` (`dtparam=rtc_bbat_vchg=3000000` when a rechargeable battery is fitted; display rotation/scale) and `cmdline.txt` (`systemd.gpt_auto=0`, no console on `tty1`).
-7. Enables `fieldimager-integrity`, `fieldimagerd`, `fieldimager-ui`; disables `getty@tty1`.
-8. Runs the integrity service once and shows the result.
-9. Asks for the admin PIN (twice) and writes it to `device.json`.
-10. Disables SSH at the end, unless `--keep-ssh`.
+1. Checks hardware (`/proc/device-tree/model` contains "Raspberry Pi 5"), OS (trixie, arm64) and that a release tag is checked out (or `--dev`).
+2. `apt install` from `system/packages.txt`.
+3. Verifies `release/manifest.sig` and every file of the checkout with `keys/release-pubkey.pem` (refuses unsigned, except `--dev`).
+4. Purges the packages in `system/forbidden-packages.txt`, or masks their units when purging would remove others (§12.2); masks the `gvfs` volume monitors for every user.
+5. Creates the `fieldimager` user (no password, no login shell, in `video`/`render`/`input`, not in `disk`/`sudo`/`adm`).
+6. Copies the release to `/opt/fieldimager/lib` (root, `0755`/`0644`) and installs the rules, units, `modprobe.d`, `tmpfiles.d`, PAM file, wrappers, public key and default configuration; files left over from an earlier version are removed. The path of the clone is written to `/etc/fieldimager/source` for updates.
+7. Converts the desktop image to kiosk: adds `systemd.gpt_auto=0` to `cmdline.txt` (keeping a backup), disables `lightdm` and `getty@tty1`, sets `multi-user.target` as default, reloads udev and unloads `sg`. Desktop packages stay installed; `sudo fieldimager-admin desktop-mode on` temporarily returns to the desktop for maintenance (recorded and flagged by CHK-015). The RTC battery charging line for `config.txt` is printed, not written, because it is only safe with a rechargeable cell.
+8. Enables `fieldimager-integrity`, `fieldimagerd` and `fieldimager-ui`.
+9. Asks for the admin PIN (twice) when none is set, writes the device seal and runs the integrity service once, showing the result.
+10. Disables SSH at the end, unless `--keep-ssh`. `--dev` implies `--keep-ssh`, because a development device is maintained over the network.
+
+Administration after installation (root, every change resealed and written to `/var/lib/fieldimager/admin.log`):
+
+```text
+sudo fieldimager-admin status                     # integrity, calibration, services
+sudo fieldimager-admin set-pin                    # asks twice
+sudo fieldimager-admin desktop-mode on|off|status # CHK-015 while on
+sudo fieldimager-admin reset-calibration          # next boot opens the wizard
+```
 
 On first boot, without a calibrated `device.json`, the device opens straight into the calibration wizard (after the PIN).
 
@@ -1293,6 +1307,8 @@ Each ADR will have its own file in `docs/adr/`. Summary:
 | M2 — Devices and protection | `devices`, `protection`, udev rule, hardening, tests with `loop`/`scsi_debug` | §21.2 protection cases pass in integration |
 | M3 — Acquisition | Reader, hashing, RawSink, E01Sink, verification, unreadable sectors, report | RAW and E01 verified in integration |
 | M4 — Integrity and installation | Manifest, signature, seal, integrity service, `install.sh` (including desktop conversion), `update.sh`, dev mode | Clean install on the Pi works; tampering blocks |
+
+Status (draft.7): M0 to M4 are implemented. M2 and M3 are verified in CI on a real Linux kernel with loop devices (RO enforcement, violations, TARGET mount and eject, RAW and E01 with verification, a full session package). Not verifiable in CI and left to M5 on the Pi: exFAT (the CI kernel has no exFAT driver), the trixie package names in `system/packages.txt`, `cage` with PAM on `tty1`, the real USB topology and the power and fan readings.
 | M5 — Hardware | Real calibration, health monitor, manual tests, UI tuning on the real display, performance measurement | §22 criteria met; signed `v1.0.0` tag |
 
 ---
@@ -1301,6 +1317,7 @@ Each ADR will have its own file in `docs/adr/`. Summary:
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.0-draft.7 | 2026-11-29 | M2 to M4 implemented. §13: free space is read through a read-only probe mount before write is enabled; dirty flags defined. §14.4: `-B` dropped (ewf-tools 20140814 bug), ASCII header fields, tool output events, verification defined for RAW and E01. §16.2: package binaries pinned in the device seal instead of the release manifest; shared layout table; closed directories. §16.3: `fieldimager.tools.release`. §5.2: PDF writer without Qt, devices read without `pyudev`. §7: `admin_pin` stored as one string. §12.2: `forbidden-packages.txt` format and masking. §20.2: `--dev` implies `--keep-ssh`; `fieldimager-admin` commands. §5.1: root-item scaling. |
 | 1.0.0-draft.6 | 2026-11-29 | M1 (simulation + UI). State machine additions found while implementing it (§8.2: removals in `READY_TO_ACQUIRE`, eject before acquisition, TARGET removed after completion, SOURCE removed during acquisition); R-4 resumes the interrupted log; R-6 one log per session with export to the TARGET; full topic list and `meta` in `hello`; `sim_*` commands; simulation band; screen notes in §9.3; root-item scaling instead of `QT_SCALE_FACTOR`; FR-022 describes what the M1 simulation does and does not do. |
 | 1.0.0-draft.5 | 2026-11-29 | M0 started. Default TARGET label changed to `TargetMedia` (chosen by Daniel) because exFAT labels hold at most 11 characters (FR-006); added FR-023 (chained audit log) with the exit codes of `fieldimager-verify-log`. |
 | 1.0.0-draft.4 | 2026-11-29 | Whole document translated to English (project rule, ADR-015, NFR-012). Added CHK-015 (desktop maintenance mode), `PORT_LINK_USB2` and `DESKTOP_MODE_ACTIVE` events. |
