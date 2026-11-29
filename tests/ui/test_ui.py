@@ -170,6 +170,46 @@ def test_start_needs_a_full_hold(shots):
         w.close()
 
 
+@pytest.mark.req("SR-016")
+def test_pin_mask_shows_one_dot_per_digit_typed(shots):
+    pad_shot = next(s for s in shots if s.name == "pin-pad")
+    w = _Window(pad_shot.snap)
+    try:
+        w.window.findChild(QQuickItem, "app").setProperty("pinOpen", True)
+        pad = w.window.findChild(QQuickItem, "pinPad")
+        dots = w.window.findChild(QQuickItem, "pinDots")
+
+        def shown():
+            return len([c for c in dots.childItems() if c.isVisible() and c.width() == 18])
+
+        for typed in ("", "1234", "123456", "123456789012"):
+            pad.setProperty("pin", typed)
+            w.wait(0.05)
+            assert shown() == len(typed), typed
+    finally:
+        w.close()
+
+
+@pytest.mark.req("FR-013")
+def test_a_dev_build_is_not_shown_as_trusted(shots):
+    from PySide6.QtQuick import QQuickItem as Item
+
+    snap = dict(next(s for s in shots if s.name == "x3-not-calibrated").snap)
+    snap["integrity"] = {**snap.get("integrity", {}), "status": "DEV"}
+    snap["meta"] = {**snap.get("meta", {}), "sim": False}  # as on the device
+    w = _Window(snap)
+    try:
+        texts = [
+            c.property("text")
+            for c in w.window.findChildren(Item)
+            if c.property("text") is not None and c.isVisible()
+        ]
+        assert "Dev build" in texts and "Trusted" not in texts
+        assert any("DEVELOPMENT BUILD" in str(t) for t in texts)
+    finally:
+        w.close()
+
+
 @pytest.mark.req("ADR-007", "SR-013")
 def test_client_follows_a_running_daemon(tmp_path):
     from fieldimager.ui.client import DaemonClient
