@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import logging
 import os
 import subprocess
@@ -43,6 +44,7 @@ from fieldimager.daemon.backend import (
 )
 from fieldimager.daemon.syscheck import SystemChecks
 from fieldimager.daemon.system import HostSystem, SystemControl
+from fieldimager.devices import blkid
 from fieldimager.devices.calibration import (
     DeviceFile,
     PortSpec,
@@ -270,7 +272,7 @@ class HardwareBackend:
 
     # -- TARGET ---------------------------------------------------------------------------
 
-    def _authorized_volume(self, device: DeviceInfo) -> Partition | None:
+    def _authorized_volume(self, device: DeviceInfo, allow_dirty: bool = False) -> Partition | None:
         label = self.config.target.authorized_label
         volumes = list(device.partitions) or (
             [
@@ -289,7 +291,9 @@ class HardwareBackend:
         if len(labeled) != 1:
             return None
         volume = labeled[0]
-        if volume.fs not in self.config.target.allowed_filesystems or volume.dirty:
+        if volume.fs not in self.config.target.allowed_filesystems:
+            return None
+        if volume.dirty and not allow_dirty:
             return None
         return volume
 
@@ -305,6 +309,33 @@ class HardwareBackend:
         except (OSError, target.TargetError) as exc:
             log.warning("free space probe of %s failed: %s", node, exc)
             return 0
+
+    async def repair_target(self, device: DeviceInfo) -> tuple[DeviceInfo, str]:
+        volume = self._authorized_volume(device, allow_dirty=True)
+        if volume is None or not volume.dirty:
+            raise AcquisitionFailure("WRITE_ERROR", "no labeled volume to repair")
+        disk_node = str(self.paths.at(device.node))
+        part_node = str(self.paths.at(f"/dev/{volume.name}"))
+        names = {device.node, f"/dev/{volume.name}"}
+        self.manager.rw_allowed |= names
+        try:
+            last = await asyncio.to_thread(
+                target.repair, disk_node, part_node, volume.fs, self.set_ro
+            )
+        except target.TargetError as exc:
+            raise AcquisitionFailure("WRITE_ERROR", str(exc)) from None
+        finally:
+            self.manager.rw_allowed -= names
+        dirty = await asyncio.to_thread(blkid.is_dirty, part_node, volume.fs)
+        fixed = dataclasses.replace(volume, dirty=dirty)
+        if device.partitions:
+            parts = tuple(fixed if p.name == volume.name else p for p in device.partitions)
+            device = dataclasses.replace(device, partitions=parts)
+        else:
+            device = dataclasses.replace(device, dirty=dirty)
+        if dirty:
+            raise AcquisitionFailure("WRITE_ERROR", f"still marked dirty after the check: {last}")
+        return device, last
 
     async def mount_target(self, device: DeviceInfo) -> Path:
         volume = self._authorized_volume(device)

@@ -29,6 +29,7 @@ EXPECTED = {
     "s1-ready": "PrecheckScreen",
     "s2-source": "SourceScreen",
     "s3-rejected": "TargetScreen",
+    "s3-dirty": "TargetScreen",
     "s3-authorized": "TargetScreen",
     "s4-options": "OptionsScreen",
     "s5-review": "ReviewScreen",
@@ -207,7 +208,7 @@ def test_a_dev_build_is_not_shown_as_trusted(shots):
             if c.property("text") is not None and c.isVisible()
         ]
         assert "Dev build" in texts and "Trusted" not in texts
-        assert any("DEVELOPMENT BUILD" in str(t) for t in texts)
+        assert not any("DEVELOPMENT BUILD" in str(t) for t in texts)  # the badge is enough
     finally:
         w.close()
 
@@ -249,6 +250,22 @@ def test_the_top_bar_shows_the_zone_and_the_clock_opens_the_dialog(shots):
         )
         w.wait(0.1)
         assert [c for c, _ in w.client.sent] == ["clock_zones"]
+    finally:
+        w.close()
+
+
+@pytest.mark.req("SR-016")
+def test_the_system_screen_has_a_visible_admin_button(shots):
+    w = _Window(next(s for s in shots if s.name == "s1-clock").snap)
+    try:
+        QTest.mouseClick(
+            w.window,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            w.center("adminButton"),
+        )
+        w.wait(0.1)
+        assert w.window.findChild(QQuickItem, "pinPad").isVisible()
     finally:
         w.close()
 
@@ -309,3 +326,30 @@ def test_client_follows_a_running_daemon(tmp_path):
     finally:
         daemon.terminate()
         daemon.wait(timeout=10)
+
+
+@pytest.mark.req("FR-006E")
+def test_the_repair_button_asks_for_a_second_tap(shots):
+    plain = _Window(next(s for s in shots if s.name == "s3-rejected").snap)
+    try:
+        assert not plain.window.findChild(QQuickItem, "repairButton").isVisible()
+    finally:
+        plain.close()
+    w = _Window(next(s for s in shots if s.name == "s3-dirty").snap)
+    try:
+        assert w.window.findChild(QQuickItem, "repairButton").isVisible()
+        for _ in range(2):
+            QTest.mouseClick(
+                w.window,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+                w.center("repairButton"),
+            )
+            w.wait(0.1)
+            if not w.client.sent:
+                assert w.window.findChild(QQuickItem, "repairButton").property("text") == (
+                    "Tap again to repair"
+                )
+        assert [c for c, _ in w.client.sent] == ["repair_target"]
+    finally:
+        w.close()

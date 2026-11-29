@@ -13,6 +13,14 @@ Screen {
     readonly property var target: snap.target
     readonly property var protection: snap.protection || {}
     readonly property real fraction: p.total ? p.bytes / p.total : 0
+    // Ports linked at USB 2 speed, shown quietly next to the speed (evidence often is USB 2).
+    readonly property string usb2: {
+        function slow(d) { return !!d && !!d.info && (d.info.link || "").indexOf("USB 2") === 0 }
+        var ports = []
+        if (slow(source)) ports.push("SOURCE")
+        if (slow(target)) ports.push("TARGET")
+        return ports.length === 2 ? "both" : ports.join("")
+    }
     readonly property var phases: [
         { id: "reading", label: "Reading" },
         { id: "verifying", label: "Verification" },
@@ -132,7 +140,11 @@ Screen {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                Stat { label: "Speed"; value: Fmt.rate(screen.p.rate_bps); unit: "MB/s" }
+                Stat {
+                    label: "Speed" + (screen.usb2 ? " · " + screen.usb2 + " on USB 2" : "")
+                    value: Fmt.rate(screen.p.rate_bps)
+                    unit: "MB/s"
+                }
                 Stat { label: "Elapsed"; value: Fmt.clock(screen.p.elapsed_s) }
                 Stat { label: "Remaining"; value: Fmt.remaining(screen.p.eta_s) }
                 Stat {

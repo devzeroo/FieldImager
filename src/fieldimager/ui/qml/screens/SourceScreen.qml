@@ -53,7 +53,9 @@ Screen {
                         + Theme.muted + "'>· " + Fmt.thousands(screen.info.sectors) + " sectors × "
                         + screen.info.logical_sector + " B</font>" },
                     { k: "Serial number", v: screen.info.serial || "not reported", mono: true },
-                    { k: "Connection", v: screen.info.transport + " · " + screen.info.link },
+                    { k: "Connection", v: screen.info.transport + " · " + screen.info.link
+                        + (screen.info.link.indexOf("USB 2") === 0
+                           ? " <font color='" + Theme.muted + "'>· slower reads</font>" : "") },
                     { k: "Physical port", v: screen.info.id_path, mono: true },
                     { k: "Node (transient)", v: screen.info.node, mono: true },
                     { k: "Partitions", v: screen.partitions() }

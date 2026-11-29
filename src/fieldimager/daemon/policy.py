@@ -61,6 +61,7 @@ class TargetDecision:
     partition: str = ""
     required_bytes: int = 0
     free_bytes: int = 0
+    repairable: bool = False  # only the dirty flag stands in the way (FR-006E)
 
 
 #: Shown when a device on a port reports a size of 0 (FR-001C, FR-005).
@@ -68,6 +69,9 @@ NO_MEDIUM = (
     "The device reports no capacity: an empty case, a card reader without a card, or a "
     "drive the case does not detect. Check the drive inside it and plug it in again."
 )
+
+
+DIRTY_FIX = "Check and repair it on another computer: it was not safely removed."
 
 
 def required_bytes(source: DeviceInfo, config: Config) -> int:
@@ -146,10 +150,13 @@ def evaluate_target(
         events.append(("TARGET_FS_UNSUPPORTED", {"fs": fs}))
     if volume is not None and volume.dirty:
         checks.append(Check("TGT_CLEAN", "File system clean", FAIL, "not cleanly unmounted"))
-        fix.append("Check and repair it on another computer: it was not safely removed.")
+        fix.append(DIRTY_FIX)
         events.append(("TARGET_FS_DIRTY", {"partition": volume.name, "fs": fs}))
 
-    if free_bytes >= need:
+    usable = len(labeled) == 1 and fs in allowed and not (volume is not None and volume.dirty)
+    if not usable:  # the volume is not mounted to measure it: 0 B would be misleading
+        checks.append(Check("TGT_SPACE", "Free space", WAIT, "not checked"))
+    elif free_bytes >= need:
         checks.append(Check("TGT_SPACE", "Free space", OK, f"{human(free_bytes)} free"))
     else:
         checks.append(
@@ -159,6 +166,18 @@ def evaluate_target(
         events.append(("TARGET_INSUFFICIENT_SPACE", {"required": need, "available": free_bytes}))
 
     ok = all(c.status is OK for c in checks)
+    repairable = (
+        not ok
+        and volume is not None
+        and volume.dirty
+        and len(labeled) == 1
+        and all(c.status is OK for c in checks if c.id not in ("TGT_CLEAN", "TGT_SPACE"))
+    )
+    if repairable:
+        fix[fix.index(DIRTY_FIX)] = (
+            "It was not safely removed. Tap Repair file system to check it here, "
+            "or repair it on another computer."
+        )
     if not ok:
         fix.append("Remove this media and plug the prepared one into the TARGET port.")
     return TargetDecision(
@@ -169,6 +188,7 @@ def evaluate_target(
         partition=volume.name if volume and ok else "",
         required_bytes=need,
         free_bytes=free_bytes,
+        repairable=repairable,
     )
 
 

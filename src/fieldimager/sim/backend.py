@@ -247,6 +247,15 @@ class SimBackend:
         target = self._plugged.get(Port.TARGET)
         return target.free_bytes if target else 0
 
+    async def repair_target(self, device: DeviceInfo) -> tuple[DeviceInfo, str]:
+        target = self._plugged.get(Port.TARGET)
+        if target is None:
+            raise AcquisitionFailure("WRITE_ERROR", "the target is gone")
+        parts = tuple(dataclasses.replace(p, dirty=False) for p in target.info.partitions)
+        info = dataclasses.replace(target.info, partitions=parts, dirty=False)
+        self._plugged[Port.TARGET] = dataclasses.replace(target, info=info)
+        return self._info(Port.TARGET), "simulated repair: the file system was marked clean"
+
     async def mount_target(self, device: DeviceInfo) -> Path:
         target = self._plugged.get(Port.TARGET)
         if target is None:

@@ -42,18 +42,18 @@ The installer asks for the admin PIN, disables the desktop and boots straight in
 - Date, time and time zone: tap the clock in the top bar (admin PIN). Changes are in the audit log.
 - Lost Wi-Fi after the first boot into kiosk mode? A password saved only for the desktop user is not available any more. Plug a USB keyboard, press Ctrl+Alt+F2, sign in, and run `sudo nmcli --ask dev wifi connect "<network>"`; Ctrl+Alt+F1 returns to the FieldImager screen.
 
+### Preparing TARGET media
+
+- Format it as exFAT or ext4 with the label `TargetMedia` (exFAT allows at most 11 characters).
+- **Always eject it safely** before unplugging it from the computer that prepared it ("Eject" on Windows or macOS, `umount` on Linux). A volume pulled out while mounted keeps a "dirty" flag, and FieldImager rejects it as "not cleanly unmounted".
+- To clear that flag: on Windows, `chkdsk X: /f` (X is the drive letter) and then "Eject"; on Linux, `sudo fsck.exfat -y /dev/sdX1` or `sudo e2fsck -p /dev/sdX1` with the volume unmounted.
+- FieldImager itself unmounts the TARGET cleanly at the end of a session ("Eject"), so a disk that only goes between FieldImager devices stays clean.
+
 ### Update from the admin screen
 
 Admin mode has a Wi-Fi panel and a "Software update" panel (SDD FR-025, FR-026). Wi-Fi is only on in admin mode on a release build and turns off when you exit. "Check for updates" asks the source clone's `origin` for newer releases (and, on a development build, the newest commit of its branch); "Install" runs `fieldimager-update` and restarts the device.
 
-While the repository is private, GitHub asks for a login. Save a read-only token once, as the user that owns the clone (a fine-grained token with read access to this repository's contents only):
-
-```bash
-git -C ~/FieldImager config credential.helper store
-git -C ~/FieldImager fetch origin      # type your GitHub user and the token once
-```
-
-The token is then stored in `~/.git-credentials` on the device, readable by that user only. Revoke it on GitHub when the repository becomes public or the device is retired.
+The repository is public, so the device needs no GitHub login, only an internet connection. A fork kept private needs a read-only token stored once for the clone's owner (`git -C ~/FieldImager config credential.helper store`, then `git -C ~/FieldImager fetch origin` and type it once).
 
 ## Try it on a PC
 
@@ -65,7 +65,7 @@ scripts/dev-run.sh sim/scenarios/untrusted.toml      # or any scenario in sim/sc
 SIZE=1920x1200 scripts/dev-run.sh                    # the device's native resolution
 ```
 
-Tap the amber **SIMULATION** band under the top bar to plug and unplug simulated media, inject a protection violation or change the temperature. The admin PIN of each scenario is in its file (default `1234`); open the admin login from the "ports not calibrated" screen or with a 3 s press on the logo. Session logs go to `~/.local/state/fieldimager-sim/sessions`.
+Tap the amber **SIMULATION** band under the top bar to plug and unplug simulated media, inject a protection violation or change the temperature. The admin PIN of each scenario is in its file (default `1234`); open the admin login with the **Admin** button on the system check screen, from the "ports not calibrated" screen, or with a 3 s press on the logo. Session logs go to `~/.local/state/fieldimager-sim/sessions`.
 
 To look at every screen without clicking through, render them offscreen from real simulation snapshots:
 
