@@ -2,7 +2,7 @@
 
 Experimental, portable digital media acquisition appliance (not for court-grade forensics) built on a **Raspberry Pi 5** with a dedicated touch interface.
 
-- **SOURCE** port is always read-only; the **TARGET** port is enabled for writing only on the calibrated physical port and with the `FI_TARGET` label.
+- **SOURCE** port is always read-only; the **TARGET** port is enabled for writing only on the calibrated physical port and with the `TargetMedia` label.
 - **RAW** and **E01** images, **SHA-256** (MD5 optional), post-acquisition verification.
 - Hash-chained JSONL audit log and session report.
 - Signed software baseline (Ed25519) verified at boot.
