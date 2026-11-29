@@ -57,6 +57,53 @@ def probe_free_bytes(node: str, fs: str, where: Path) -> int:
         _run([UMOUNT, str(where)])
 
 
+#: File system checkers for the TARGET (FR-006E): fix without asking, never mount.
+FSCK = {
+    "exfat": ("/usr/sbin/fsck.exfat", "-y"),
+    "ext4": ("/usr/sbin/e2fsck", "-f", "-y"),
+}
+
+
+def repair(
+    disk_node: str,
+    part_node: str,
+    fs: str,
+    set_ro: Callable[[str, bool], None] = blockdev.set_ro,
+    timeout: float = 600,
+) -> str:
+    """Check and fix an unmounted TARGET volume, then make it read-only again.
+
+    Only the TARGET disk and its labeled partition are made writable, for the
+    checker alone. Exit codes 0 to 2 mean clean or corrected (e2fsck: 2 asks for
+    a reboot, which only matters for a mounted root file system).
+    """
+    if fs not in FSCK:
+        raise TargetError(f"no checker for {fs}")
+    nodes = [disk_node] + ([part_node] if part_node != disk_node else [])
+    try:
+        for node in nodes:
+            set_ro(node, False)
+        try:
+            out = subprocess.run(  # noqa: S603 - fixed binaries, list arguments
+                [*FSCK[fs], part_node],
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise TargetError(f"{FSCK[fs][0]} failed: {exc}") from None
+    finally:
+        for node in reversed(nodes):
+            with contextlib.suppress(OSError):
+                set_ro(node, True)
+    lines = (out.stdout + out.stderr).strip().splitlines()
+    last = lines[-1].strip() if lines else f"exit {out.returncode}"
+    if out.returncode > 2:
+        raise TargetError(f"the checker could not fix it (exit {out.returncode}): {last}")
+    return last
+
+
 def grant_and_mount(
     disk_node: str,
     part_node: str,

@@ -38,6 +38,15 @@ free = 58900000000
 partitions = [{ name = "sdb1", fs = "vfat", label = "BACKUP_2024", size = 61529391104 }]
 
 [[device]]
+id = "nvme"
+name = "Kingston NV2 250 GB in a case (TargetMedia, pulled without eject)"
+model = "KINGSTON SNV2S250G"
+serial = "50026B7686A1B2C3"
+size = 250059350016
+free = 249900000000
+partitions = [{ name = "sdb1", fs = "exfat", label = "TargetMedia", size = 250058301440, dirty = true }]
+
+[[device]]
 id = "stick"
 name = "Kingston 32 GB (small evidence, bad sectors)"
 model = "Kingston DataTraveler"

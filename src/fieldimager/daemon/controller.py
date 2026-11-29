@@ -143,7 +143,7 @@ class SourceSlot:
 @dataclass
 class TargetSlot:
     info: DeviceInfo
-    status: str = "validating"  # validating, authorized, rejected, writing, ejected
+    status: str = "validating"  # validating, repairing, authorized, rejected, writing, ejected
     decision: policy.TargetDecision | None = None
     mount_dir: Path | None = None
     written: int = 0
@@ -159,6 +159,7 @@ class TargetSlot:
             "required_bytes": d.required_bytes if d else 0,
             "free_bytes": d.free_bytes if d else 0,
             "partition": d.partition if d else "",
+            "repairable": bool(d and d.repairable and self.status == "rejected"),
             "written_bytes": self.written,
             "note": self.note,
             "mount_options": "nosuid,nodev,noexec" if self.status != "rejected" else "",
@@ -239,6 +240,7 @@ class Controller:
             "start_acquisition": (frozenset({S.READY_TO_ACQUIRE}), self.cmd_start),
             "abort": (frozenset({S.ACQUIRING, S.VERIFYING}), self.cmd_abort),
             "acknowledge_fault": (FAULT_STATES, self.cmd_acknowledge),
+            "repair_target": (frozenset({S.TARGET_REJECTED}), self.cmd_repair_target),
             "eject_target": (
                 frozenset(
                     {
@@ -614,8 +616,8 @@ class Controller:
                 **ctx,
             )
             if event.port is not None and info.link.startswith("USB 2"):
-                self._emit("PORT_LINK_USB2", Severity.WARNING, {"link": info.link}, **ctx)
-                self._alert("warn", f"The {where} media is linked at USB 2 speed: it will be slow.")
+                # Logged, and shown quietly on S2 and S6: evidence often is USB 2 (FR-001A).
+                self._emit("PORT_LINK_USB2", Severity.INFO, {"link": info.link}, **ctx)
             if event.port is None:
                 self._emit("UNAUTHORIZED_PORT_DEVICE", Severity.WARNING, **ctx)
                 self._alert("warn", "Storage on an unknown port is ignored and stays read-only.")
@@ -1468,6 +1470,52 @@ class Controller:
             self._publish("fault", self.fault)
         await self._maybe_clear_fault()
         return {"waiting_for_source_removal": self.source is not None}
+
+    async def cmd_repair_target(self) -> dict[str, Any]:
+        """FR-006E: run the checker on a labeled TARGET that was not safely removed."""
+        slot = self.target
+        if slot is None or slot.decision is None or not slot.decision.repairable:
+            raise CommandError(ErrorCode.INVALID_STATE, "this target cannot be repaired here")
+        ctx = {"port": "TARGET", "dev": slot.info.node}
+        part = slot.decision.partition or next(
+            (p.name for p in slot.info.partitions if p.dirty), slot.info.node.rsplit("/", 1)[-1]
+        )
+        self._emit("TARGET_REPAIR_STARTED", Severity.WARNING, {"partition": part}, **ctx)
+        await self._go(T.REPAIR, "operator asked to repair the target file system")
+        slot.status = "repairing"
+        slot.note = "Checking the file system…"
+        self._publish("target", slot.to_dict())
+        try:
+            info, last = await self.backend.repair_target(slot.info)
+        except AcquisitionFailure as exc:
+            if self.target is not slot:
+                return {"repaired": False}
+            self._emit("TARGET_REPAIR_FAILED", Severity.ERROR, {"message": exc.message}, **ctx)
+            d = slot.decision
+            slot.decision = policy.TargetDecision(
+                False,
+                d.checks,
+                (
+                    f"The repair did not finish: {exc.message}",
+                    "Repair it on another computer, or use other media.",
+                    *d.fix[-1:],
+                ),
+                (),
+                required_bytes=d.required_bytes,
+            )
+            slot.status = "rejected"
+            slot.note = ""
+            self._publish("target", slot.to_dict())
+            await self._go(T.TARGET_REJECTED, "target repair failed")
+            return {"repaired": False}
+        if self.target is not slot:  # removed while the checker ran
+            return {"repaired": False}
+        self._emit("TARGET_REPAIRED", Severity.WARNING, {"partition": part, "result": last}, **ctx)
+        slot.info = info
+        slot.status = "validating"
+        slot.note = ""
+        await self._validate_target()
+        return {"repaired": True}
 
     async def cmd_eject(self) -> dict[str, Any]:
         if self.target is None or self.target.status == "ejected":

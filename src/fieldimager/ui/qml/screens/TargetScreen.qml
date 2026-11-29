@@ -13,6 +13,9 @@ Screen {
     readonly property bool rejected: st === "TARGET_REJECTED" || (target && target.status === "rejected")
     readonly property bool checking: st === "VALIDATE_TARGET" || !target || target.status === "validating"
     readonly property string label: snap.meta ? snap.meta.label : "TargetMedia"
+    readonly property bool repairing: !!target && target.status === "repairing"
+    property bool confirmRepair: false
+    onTargetChanged: if (!target || !target.repairable) confirmRepair = false
 
     function sourceChecks() {
         var p = source ? source.protection : null
@@ -41,9 +44,13 @@ Screen {
         tone: screen.rejected ? "fault" : "tgt"
         icon: screen.rejected ? "x" : "unlock"
         title: screen.rejected ? "This target cannot receive the image"
+             : screen.repairing ? "Repairing the file system…"
              : screen.checking ? "Checking the target…" : "Target authorized"
         subtitle: screen.rejected ? "The media stays <b><font color='" + Theme.text
                                     + "'>read-only</font></b>. Nothing was written to it."
+                : screen.repairing ? "Only the <font color='" + Theme.text + "' face='" + Theme.mono
+                                     + "'>" + screen.label + "</font> partition is opened, for the "
+                                     + "checker. It can take a few minutes: do not unplug it."
                 : screen.checking ? "Reading the label and the file system without writing."
                 : "Writing enabled only on the <font color='" + Theme.text + "' face='"
                   + Theme.mono + "'>" + screen.label + "</font> partition. The source stays read-only."
@@ -119,9 +126,26 @@ Screen {
                 pixelSize: 17
                 items: screen.target ? screen.target.fix : []
             }
+            Btn {
+                objectName: "repairButton"
+                visible: !!screen.target && !!screen.target.repairable
+                kind: screen.confirmRepair ? "danger" : "ghost"
+                icon: "shield"
+                text: screen.confirmRepair ? "Tap again to repair" : "Repair file system"
+                onClicked: {
+                    if (!screen.confirmRepair) {
+                        screen.confirmRepair = true
+                        return
+                    }
+                    screen.confirmRepair = false
+                    screen.app.call("repair_target", {})
+                }
+            }
             Text {
                 Layout.fillWidth: true
-                text: "FieldImager never formats or labels media."
+                text: "FieldImager never formats or labels media. Repair only fixes the file "
+                      + "system of a TargetMedia volume that was not safely removed."
+                wrapMode: Text.WordWrap
                 color: Theme.muted
                 font.family: Theme.sans
                 font.pixelSize: 15
@@ -134,7 +158,9 @@ Screen {
         Layout.fillWidth: true
         Layout.preferredHeight: 72
         Hint {
-            text: screen.rejected ? "Remove this media and plug a prepared one."
+            text: screen.rejected ? (screen.target && screen.target.repairable
+                                     ? "Repair it here, or remove it and plug a prepared one."
+                                     : "Remove this media and plug a prepared one.")
                                   : "To use another target, remove this one."
         }
         Item { Layout.fillWidth: true }

@@ -340,6 +340,7 @@ operators = []                 # saved operator names (up to 20)
 | `VALIDATE_SOURCE` / `WAIT_TARGET` / `VALIDATE_TARGET` / `TARGET_REJECTED` / `ACQUISITION_OPTIONS` / `READY_TO_ACQUIRE` | SOURCE removed | `WAIT_SOURCE` (event `SOURCE_REMOVED`, no fault; a mounted TARGET is unmounted) |
 | `VALIDATE_TARGET` | TARGET approved and mounted | `ACQUISITION_OPTIONS` |
 | `VALIDATE_TARGET` | TARGET rejected | `TARGET_REJECTED` |
+| `TARGET_REJECTED` | `repair_target` (FR-006E) | `VALIDATE_TARGET` |
 | `VALIDATE_TARGET` / `TARGET_REJECTED` / `ACQUISITION_OPTIONS` / `READY_TO_ACQUIRE` | TARGET removed | `WAIT_TARGET` |
 | `ACQUISITION_OPTIONS` / `READY_TO_ACQUIRE` | "Eject target" | `WAIT_TARGET` |
 | `ACQUISITION_OPTIONS` | valid options, "Review" | `READY_TO_ACQUIRE` |
@@ -420,7 +421,7 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 | S0 | Boot | `BOOT` | Logo, version, integrity check progress, usage notice | — |
 | S1 | System check | `PRECHECK`, `WAIT_SOURCE` | Groups: Software, USB protection, Ports, Hardware and clock. Each CHK with icon, name and expandable detail. Date/time confirmation. | "Confirm date and time" / waits for source |
 | S2 | Source | `VALIDATE_SOURCE`, `WAIT_TARGET` | Device card (model, serial, capacity, sector size, transport, partitions and file systems read without mounting), list of checks, physical port | waits for target |
-| S3 | Target | `VALIDATE_TARGET`, `TARGET_REJECTED`, first view of `ACQUISITION_OPTIONS` | "Source still protected" block + "Target" block: port, label, file system, free vs required space. On rejection, the reason and how to fix it. | "Continue to options" |
+| S3 | Target | `VALIDATE_TARGET`, `TARGET_REJECTED`, first view of `ACQUISITION_OPTIONS` | "Source still protected" block + "Target" block: port, label, file system, free vs required space. On rejection, the reason and how to fix it. | "Continue to options"; "Repair file system" when only the dirty flag is wrong (FR-006E) |
 | S4 | Options | `ACQUISITION_OPTIONS` | Format (RAW/E01) as large cards, hashes (SHA-256 fixed, MD5 optional), E01 compression, case, evidence, operator (saved list), description, notes, generated file name | "Review" |
 | S5 | Review | `READY_TO_ACQUIRE` | Summary: source → target, format, size, estimated time, case fields | "Start acquisition" (hold) |
 | S6 | Acquisition | `ACQUIRING`, `VERIFYING`, `FINALIZING` | Large progress, phases (Reading → Verification → Finalizing), bytes, speed (chart), elapsed, ETA, unreadable sectors, partial hash, temperature, recent events | "Abort" (hold) |
@@ -485,6 +486,7 @@ Screen notes (M1):
 | `start_acquisition` | `READY_TO_ACQUIRE` | Re-validates integrity and protection, starts |
 | `abort` | `ACQUIRING`, `VERIFYING` | Aborts |
 | `acknowledge_fault` | `PROTECTION_FAULT`, `SESSION_COMPROMISED` | Records the acknowledgment |
+| `repair_target` | `TARGET_REJECTED` | FR-006E: checker on the dirty `authorized_label` volume, then validation again |
 | `eject_target` | `COMPLETED`, `ABORTED`, `ACQUISITION_ERROR`, `ACQUISITION_OPTIONS`, `READY_TO_ACQUIRE` | `sync`, unmount, TARGET back to RO |
 | `new_session` | `EJECTED`, `ABORTED`, `ACQUISITION_ERROR`, acknowledged faults | Moves to `PRECHECK` |
 | `admin_login` | `PRECHECK`, `WAIT_SOURCE`, `NOT_CALIBRATED`, `TOPOLOGY_MISMATCH` | `{"pin":"..."}`; 5 failures → 5 min lockout |
@@ -526,7 +528,7 @@ Admin-mode wizard: (1) "Plug any USB stick into the **SOURCE** port" → capture
 - requires separate capture of the two ports;
 - rejects the same path for both roles;
 - each Pi 5 USB 3 connector appears on two paths: one on the USB 3 bus and one on the USB 2 bus of the same controller. Calibration records **both**, using the port's `peer` link in sysfs (`.../usbN-portM/peer`) to find the pair, without requiring the stick to be plugged in twice;
-- a device that enumerates on the USB 2 path of a calibrated connector is still recognized as that port, with a reduced-speed warning (`PORT_LINK_USB2`);
+- a device that enumerates on the USB 2 path of a calibrated connector is still recognized as that port, with a reduced-speed note (`PORT_LINK_USB2`, INFO). Evidence is often USB 2 and the examiner cannot choose it, so there is no pop-up: the link speed is shown quietly on S2 (Connection) and next to the speed on S6;
 - rejects connectors without a USB 3 peer (USB 2-only ports, such as the touch port) with a warning, unless the admin confirms;
 - the mapping survives a reboot;
 - every change emits `PORTS_CALIBRATED` with old and new values and requires the admin PIN;
@@ -624,6 +626,12 @@ Free space ≥ SOURCE size + `min_free_margin_mib`, for RAW and E01. Otherwise `
 ### FR-006D — Safe eject
 
 `eject_target`: `sync`, `umount`, `blockdev --setro` on the TARGET, `TARGET_EJECTED`. The UI shows "Safe to remove the target" only after success. Physically removing a mounted TARGET emits `TARGET_REMOVED_UNSAFE` (ERROR).
+
+### FR-006E — Repair a TARGET that was not safely removed
+
+A TARGET whose only problem is the dirty flag (calibrated port, distinct identity, exactly one `authorized_label` volume, allowed file system) offers **Repair file system** on S3, confirmed with a second tap (`repair_target`, only in `TARGET_REJECTED`). The daemon records `TARGET_REPAIR_STARTED`, makes only the TARGET disk and that volume writable for the checker (`fsck.exfat -y` or `e2fsck -f -y`, never mounted), puts both back to RO, reads the flag again and records `TARGET_REPAIRED` (with the checker's last line) or `TARGET_REPAIR_FAILED`. A repaired TARGET goes through the whole validation again (§13). FieldImager still never formats or labels media.
+
+**Acceptance:** a `TargetMedia` volume pulled out of a PC without "eject" is repaired on the device and authorized; a dirty volume without the label is not offered a repair; a failed repair leaves it RO with the reason.
 
 ### FR-007 — RAW acquisition
 
@@ -816,7 +824,7 @@ Validation flow, in this order, each step recorded:
 3. identity distinct from SOURCE (SR-006);
 4. `blkid -p` on each partition, without mounting: find exactly one with `LABEL=authorized_label` (`TARGET_LABEL_READ`);
 5. allowed file system (FR-006B);
-6. `fsck` is **not** run; if the file system is marked dirty, reject with `TARGET_FS_DIRTY` ("Check the media on another computer"). The flag is read from the superblock without mounting: ext4 `s_state` not clean, `s_errors` or `needs_recovery`; exFAT `VolumeFlags` bit 1 (VolumeDirty);
+6. `fsck` is **not** run during validation; if the file system is marked dirty, reject with `TARGET_FS_DIRTY`, offering Repair (FR-006E) when nothing else is wrong. The flag is read from the superblock without mounting: ext4 `s_state` not clean, `s_errors` or `needs_recovery`; exFAT `VolumeFlags` bit 1 (VolumeDirty);
 7. re-verify integrity (FR-016);
 8. free space (FR-006C), read before any write is enabled: the partition is mounted read-only at `/run/fieldimager/probe` (`ro,nosuid,nodev,noexec`, plus `noload` for ext4 so no journal is replayed), measured with `statvfs` and unmounted; if insufficient, reject. It is only probed when the label, file system and clean flag passed; otherwise the screen shows it as "not checked" rather than 0 B;
 9. `setrw` on the disk and the partition, then mount `rw,nosuid,nodev,noexec,noatime` at `/run/fieldimager/target` (FR-006A); any failure puts both back to RO;
@@ -947,7 +955,7 @@ To detect truncation, the hash of the last event (`SESSION_CLOSED`) is:
 | Pre-check | `PRECHECK_ITEM`, `PRECHECK_RESULT`, `CLOCK_CONFIRMED`, `USB_TOPOLOGY_MISMATCH`, `DESKTOP_MODE_ACTIVE` |
 | Devices | `DEVICE_ADDED`, `DEVICE_REMOVED`, `DEVNODE_CHANGED`, `UNAUTHORIZED_PORT_DEVICE`, `SOURCE_REMOVED`, `PORT_LINK_USB2` |
 | Protection | `RO_APPLIED`, `SOURCE_STATE_CHECK`, `SOURCE_STATE_SUMMARY`, `MOUNT_EVENT`, `SOURCE_RW_DETECTED`, `SOURCE_MOUNT_DETECTED`, `SOURCE_IDENTITY_CHANGED`, `SOURCE_HOLDER_DETECTED`, `PROTECTION_FAULT`, `FAULT_ACKNOWLEDGED` |
-| TARGET | `TARGET_DETECTED`, `TARGET_LABEL_READ`, `TARGET_REJECTED`, `TARGET_FS_UNSUPPORTED`, `TARGET_FS_DIRTY`, `TARGET_INSUFFICIENT_SPACE`, `TARGET_RW_GRANTED`, `TARGET_MOUNTED`, `TARGET_EJECTED`, `TARGET_REMOVED_UNSAFE` |
+| TARGET | `TARGET_DETECTED`, `TARGET_LABEL_READ`, `TARGET_REJECTED`, `TARGET_FS_UNSUPPORTED`, `TARGET_FS_DIRTY`, `TARGET_REPAIR_STARTED`, `TARGET_REPAIRED`, `TARGET_REPAIR_FAILED`, `TARGET_INSUFFICIENT_SPACE`, `TARGET_RW_GRANTED`, `TARGET_MOUNTED`, `TARGET_EJECTED`, `TARGET_REMOVED_UNSAFE` |
 | Acquisition | `ACQ_OPTIONS_SET`, `ACQ_STARTED`, `ACQ_CHECKPOINT`, `READ_ERROR_RANGE`, `WRITE_ERROR`, `E01_TOOL_STARTED`, `E01_TOOL_OUTPUT`, `E01_TOOL_EXITED`, `ACQ_FINISHED`, `ACQ_ABORTED`, `ACQ_ERROR` |
 | Verification | `VERIFY_STARTED`, `VERIFY_RESULT` |
 | Health | `HEALTH_SAMPLE`, `HEALTH_WARNING` |
@@ -991,7 +999,7 @@ The catalog has a single source of truth in `fieldimager/audit/events.py`; §15.
 ```
 
 - Covered by the release manifest: all release code and QML, tools, systemd units, udev rule, `modprobe.d`, `tmpfiles.d`, PAM file, `/usr/local/sbin` wrappers and the public key. The table of what goes where is `fieldimager.integrity.layout`, shared by the installer, the manifest tool and the integrity service, so they cannot disagree. Directories owned by FieldImager (`/opt/fieldimager/lib`) are closed: an extra file there is `UNTRUSTED`.
-- Package binaries (`ewfacquirestream`, `ewfverify`, `blockdev`, `blkid`, `mount`, `umount`, `cage`, `python3`) are pinned in the **device seal** at installation, not in the release manifest: their hashes depend on the exact Debian build on each device, which a release made off the device cannot know. A changed binary after installation is `UNTRUSTED` until an administrator reseals (`fieldimager-admin`, audited).
+- Package binaries (`ewfacquirestream`, `ewfverify`, `blockdev`, `blkid`, `mount`, `umount`, `fsck.exfat`, `e2fsck`, `cage`, `python3`) are pinned in the **device seal** at installation, not in the release manifest: their hashes depend on the exact Debian build on each device, which a release made off the device cannot know. A changed binary after installation is `UNTRUSTED` until an administrator reseals (`fieldimager-admin`, audited).
 - System libraries are **not** hashed; their versions go in `packages` and are **compared and recorded** (difference = warning, not a block), so security `apt upgrade`s do not break the device.
 
 ### 16.3 Release process (off the device)
@@ -1342,7 +1350,7 @@ Status (draft.7): M0 to M4 are implemented. M2 and M3 are verified in CI on a re
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0.0-draft.8 | 2026-11-29 | First calibration on the Pi (M5). §5.1: ports named by role, not by side; the reference Pi marks TARGET with a color. §20.2: the wizard captures on a tap, not on plug; USB 2 link on a USB 3 port is a warning. Daniel's requests after the first boot: FR-024 (time zone in the top bar, clock and zone changed with the PIN, `CLOCK_SET`), FR-025 (Wi-Fi only in admin mode, CHK-016, `WIFI_RADIO`, `WIFI_CONNECTED`; SR-015 and NFR-010 updated), FR-026 (update from the admin screen, `UPDATE_CHECKED`, `UPDATE_STARTED`); `clock` topic and new commands in §10.3. FR-001C/FR-005: 0-byte devices are shown with their reason instead of hidden. §9.3: visible "Admin" button on S1, admin login also from `PRECHECK`. FR-026: the repository is public, so updates need no token. §13: free space of a rejected volume shows "not checked". |
+| 1.0.0-draft.8 | 2026-11-29 | First calibration on the Pi (M5). §5.1: ports named by role, not by side; the reference Pi marks TARGET with a color. §20.2: the wizard captures on a tap, not on plug; USB 2 link on a USB 3 port is a warning. Daniel's requests after the first boot: FR-024 (time zone in the top bar, clock and zone changed with the PIN, `CLOCK_SET`), FR-025 (Wi-Fi only in admin mode, CHK-016, `WIFI_RADIO`, `WIFI_CONNECTED`; SR-015 and NFR-010 updated), FR-026 (update from the admin screen, `UPDATE_CHECKED`, `UPDATE_STARTED`); `clock` topic and new commands in §10.3. FR-001C/FR-005: 0-byte devices are shown with their reason instead of hidden. §9.3: visible "Admin" button on S1, admin login also from `PRECHECK`. FR-026: the repository is public, so updates need no token. §13: free space of a rejected volume shows "not checked". FR-006E: Repair file system for a `TargetMedia` volume that was not safely removed (`repair_target`, `TARGET_REPAIR_*`, `fsck.exfat`/`e2fsck` in the device seal). FR-001A: USB 2 link is a quiet note on S2 and S6, no pop-up. |
 | 1.0.0-draft.7 | 2026-11-29 | M2 to M4 implemented. §13: free space is read through a read-only probe mount before write is enabled; dirty flags defined. §14.4: `-B` dropped (ewf-tools 20140814 bug), ASCII header fields, tool output events, verification defined for RAW and E01. §16.2: package binaries pinned in the device seal instead of the release manifest; shared layout table; closed directories. §16.3: `fieldimager.tools.release`. §5.2: PDF writer without Qt, devices read without `pyudev`. §7: `admin_pin` stored as one string. §12.2: `forbidden-packages.txt` format and masking. §20.2: `--dev` implies `--keep-ssh`; `fieldimager-admin` commands. §5.1: root-item scaling. |
 | 1.0.0-draft.6 | 2026-11-29 | M1 (simulation + UI). State machine additions found while implementing it (§8.2: removals in `READY_TO_ACQUIRE`, eject before acquisition, TARGET removed after completion, SOURCE removed during acquisition); R-4 resumes the interrupted log; R-6 one log per session with export to the TARGET; full topic list and `meta` in `hello`; `sim_*` commands; simulation band; screen notes in §9.3; root-item scaling instead of `QT_SCALE_FACTOR`; FR-022 describes what the M1 simulation does and does not do. |
 | 1.0.0-draft.5 | 2026-11-29 | M0 started. Default TARGET label changed to `TargetMedia` (chosen by Daniel) because exFAT labels hold at most 11 characters (FR-006); added FR-023 (chained audit log) with the exit codes of `fieldimager-verify-log`. |
