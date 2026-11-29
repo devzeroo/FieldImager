@@ -436,7 +436,7 @@ Screen notes (M1):
 - S3 is shown once for each authorized TARGET before S4, as a UI-only view of `ACQUISITION_OPTIONS` (the daemon has no extra state). "Back" on S4 returns to it.
 - S2 and S3 have no "Back": removing the media is the way back, and the daemon follows the removal.
 - On S7, "New session" is enabled only after the TARGET is ejected. On X1, after "Acknowledge" the screen waits for the SOURCE to be removed.
-- The admin login opens from X3 ("Sign in as administrator") or from a 3 s press on the logo in `WAIT_SOURCE`. The PIN pad shows the lockout countdown.
+- The admin login opens from X3 ("Sign in as administrator") or from a 3 s press on the logo in `WAIT_SOURCE`. The PIN pad shows one dot per digit typed (no placeholders, so it does not suggest a PIN length) and the lockout countdown.
 
 ### 9.4 Copy
 
@@ -999,7 +999,7 @@ fieldimager-ui.service (After fieldimagerd)
 
 `install.sh --dev` installs the current checkout without a signature. The installer writes a local manifest of what it installed (`/var/lib/fieldimager/manifest.local.json`) and the state is `DEV`:
 
-- permanent banner "DEVELOPMENT BUILD — do not use on real cases" in the top bar;
+- permanent banner "DEVELOPMENT BUILD — do not use on real cases" under the top bar, and the integrity badge reads "Dev build" (amber), never "Trusted";
 - acquisition allowed, but report and log are marked `"build":"DEV"` on every page;
 - changes to files after installation are still detected (against the local manifest).
 

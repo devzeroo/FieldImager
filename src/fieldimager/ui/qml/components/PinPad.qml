@@ -42,18 +42,28 @@ Rectangle {
                 font.weight: Font.DemiBold
             }
         }
-        Row {
+        // One dot per digit typed. Empty placeholders would suggest a PIN length
+        // (the PIN has 4 to 12 digits) and reveal nothing useful.
+        Item {
             Layout.alignment: Qt.AlignHCenter
-            spacing: 14
-            Repeater {
-                model: Math.max(4, root.pin.length)
-                Rectangle {
-                    required property int index
-                    width: 18; height: 18; radius: 9
-                    color: index < root.pin.length ? Theme.text : "transparent"
-                    border.width: 2
-                    border.color: Theme.dim
+            Layout.preferredWidth: 12 * 18 + 11 * 10
+            Layout.preferredHeight: 22
+            Row {
+                objectName: "pinDots"
+                anchors.centerIn: parent
+                spacing: 10
+                Repeater {
+                    model: root.pin.length
+                    Rectangle { width: 18; height: 18; radius: 9; color: Theme.text }
                 }
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: root.pin.length === 0
+                text: "Enter the PIN (4 to 12 digits)"
+                color: Theme.dim
+                font.family: Theme.sans
+                font.pixelSize: 15
             }
         }
         Text {
