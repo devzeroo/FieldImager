@@ -151,6 +151,19 @@ Repair after each step with the reinstall in 7.2 (and `sudo rm` the extra file f
 | 8.4 | Whole flow by touch only, including the on-screen keyboard | No step needs SSH or a keyboard |
 | 8.5 | Text size and touch targets on the 10.1" display | Readable at arm's length; note anything too small |
 
+## 9. Clock, Wi-Fi and update (FR-024 to FR-026)
+
+| # | Check | Expected |
+|---|---|---|
+| 9.1 | Top bar | Time and `GMT-3` next to it |
+| 9.2 | **touch**: tap the clock on the pre-check screen, change the time zone, PIN | New offset in the top bar; `CLOCK_SET` in the session log; `timedatectl` shows the zone |
+| 9.3 | Same, change the time by 5 minutes | `timedatectl` shows the new time and `NTP service: inactive` |
+| 9.4 | Tap the clock during an acquisition | Refused ("when no acquisition is in progress") |
+| 9.5 | **touch**: admin → Wi-Fi → Turn on and scan, pick the network, password | Connected, address shown; `WIFI_CONNECTED` without the password |
+| 9.6 | Admin → Check for updates (token saved as in the README) | Lists the branch head on a DEV build, or "Up to date" |
+| 9.7 | Install the update | Last lines shown, the device restarts on the new commit, PIN and calibration kept |
+| 9.8 | Release build only: exit admin | `nmcli radio wifi` says `disabled`; CHK-016 OK |
+
 ## Results
 
 | Step | Result (pass / fail / skipped) | Notes |

@@ -12,8 +12,10 @@ Rectangle {
     property bool untrusted: false
     property bool devBuild: false     // integrity DEV: unsigned build (SDD 16.5)
     property var health: null
+    property var clockInfo: null      // snap.clock: time zone, UTC offset and label (FR-024)
     property date now: new Date()
     signal logoHeld()
+    signal clockClicked()
 
     readonly property var steps: ["System", "Source", "Target", "Options", "Acquisition", "Done"]
     height: Theme.topH
@@ -135,12 +137,37 @@ Rectangle {
                 text: root.untrusted ? "Untrusted" : root.devBuild ? "Dev build" : "Trusted"
                 tone: root.untrusted ? "fault" : root.devBuild ? "warn" : "ok"
             }
-            Text {
-                text: Fmt.hhmm(root.now)
-                color: Theme.text
-                font.family: Theme.mono
-                font.pixelSize: 18
+            Item {
+                objectName: "topClock"
+                width: clockRow.implicitWidth
+                height: clockRow.implicitHeight
                 anchors.verticalCenter: parent.verticalCenter
+                Row {
+                    id: clockRow
+                    spacing: 6
+                    Text {
+                        text: Fmt.hhmmDevice(root.now, root.clockInfo)
+                        color: Theme.text
+                        font.family: Theme.mono
+                        font.pixelSize: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        objectName: "topClockZone"
+                        visible: text !== ""
+                        text: root.clockInfo ? root.clockInfo.label || "" : ""
+                        color: Theme.muted
+                        font.family: Theme.sans
+                        font.pixelSize: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                MouseArea {
+                    // Tap the clock to change the date, time or time zone (admin PIN).
+                    anchors.fill: parent
+                    anchors.margins: -14
+                    onClicked: root.clockClicked()
+                }
             }
         }
     }

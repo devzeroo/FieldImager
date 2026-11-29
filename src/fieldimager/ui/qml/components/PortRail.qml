@@ -28,14 +28,14 @@ Rectangle {
             if (cap)
                 return { empty: true, l1: "Calibrated this session", l2: cap.id_path, text: "OK",
                          icon: "check", tone: "ok" }
-            return { empty: true, l1: "Calibration", l2: "left port on the panel", text: "admin",
+            return { empty: true, l1: "Calibration", l2: "calibrated SOURCE port", text: "admin",
                      icon: "", tone: "mute" }
         }
         if (blocked)
             return { empty: true, l1: "Blocked", l2: "RO applied to all storage", text: "RO",
                      icon: "lock", tone: "mute" }
         if (!s)
-            return { empty: true, l1: "Waiting for source", l2: "left port on the panel",
+            return { empty: true, l1: "Waiting for source", l2: "calibrated SOURCE port",
                      text: "empty", icon: "", tone: "mute" }
         var l1 = shortModel(s.info.model) + " · " + Fmt.bytes(s.info.size_bytes)
         if (s.status === "fault") {
@@ -57,14 +57,14 @@ Rectangle {
             if (cap)
                 return { empty: true, l1: "Calibrated this session", l2: cap.id_path, text: "OK",
                          icon: "check", tone: "ok" }
-            return { empty: true, l1: "Calibration", l2: "right port on the panel", text: "admin",
+            return { empty: true, l1: "Calibration", l2: "calibrated TARGET port", text: "admin",
                      icon: "", tone: "mute" }
         }
         if (blocked)
             return { empty: true, l1: "Blocked", l2: "writing unavailable", text: "RO",
                      icon: "lock", tone: "mute" }
         if (!t)
-            return { empty: true, l1: "Waiting for target", l2: "right port on the panel",
+            return { empty: true, l1: "Waiting for target", l2: "calibrated TARGET port",
                      text: "empty", icon: "", tone: "mute" }
         var l1 = shortModel(t.info.model) + " · " + Fmt.bytes(t.info.size_bytes)
         var part = (t.info.partitions || [])[0] || {}
