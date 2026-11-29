@@ -644,6 +644,18 @@ class Controller:
             await self._target_removed(info)
 
     async def _source_inserted(self, info: DeviceInfo) -> None:
+        if info.size_bytes == 0:
+            # Nothing to acquire: keep waiting (it stays read-only) and say why.
+            self._emit(
+                "SOURCE_STATE_CHECK",
+                Severity.WARNING,
+                {"usable": False, "size": 0},
+                port="SOURCE",
+                dev=info.node,
+                id_path=info.id_path,
+            )
+            self._alert("warn", "SOURCE: " + policy.NO_MEDIUM)
+            return
         self.source = SourceSlot(info)
         await self._go(T.SOURCE_INSERTED, "storage on the SOURCE port")
         await self._validate_source()

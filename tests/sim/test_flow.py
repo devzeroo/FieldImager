@@ -154,6 +154,30 @@ def test_rejected_target_stays_read_only_and_can_be_replaced(tmp_path):
     run(main())
 
 
+@pytest.mark.req("FR-001C", "FR-005", "FR-006")
+def test_an_empty_case_is_shown_with_its_reason_on_either_port(tmp_path):
+    empty = {"id": "ugreen", "model": "RTL9220", "serial": "0132", "size": 0, "partitions": []}
+
+    async def main():
+        h = Harness(tmp_path, devices=[SOURCE, empty])
+        await h.to_wait_source()
+        # SOURCE: nothing to acquire, so it stays read-only and the screen says why.
+        await h.plug("SOURCE", "ugreen")
+        assert h.state is S.WAIT_SOURCE
+        assert "no capacity" in h.controller.alert["text"]
+        await h.unplug("SOURCE")
+        # TARGET: rejected with the reason instead of looking undetected.
+        await h.plug("SOURCE", "t7", S.WAIT_TARGET)
+        await h.plug("TARGET", "ugreen", S.TARGET_REJECTED)
+        target = h.controller.snapshot()["target"]
+        failed = {c["id"]: c["value"] for c in target["checks"] if c["status"] == "fail"}
+        assert failed == {"TGT_MEDIUM": "0 bytes · no drive"}
+        assert "no capacity" in target["fix"][0]
+        await h.stop()
+
+    run(main())
+
+
 @pytest.mark.req("SR-006")
 def test_same_device_on_both_ports_is_rejected(tmp_path):
     twin = {

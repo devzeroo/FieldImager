@@ -181,7 +181,8 @@ def scan_disks(paths: HostPaths, pattern: re.Pattern[str] = DISK_NAME) -> list[D
     disks = []
     for name in names:
         disk = read_disk(paths, name)
-        if disk is not None and disk.size_bytes > 0:
+        # 0-byte disks are kept: an empty case or card reader must be shown, not hidden.
+        if disk is not None:
             disks.append(disk)
     return disks
 

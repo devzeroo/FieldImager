@@ -63,6 +63,13 @@ class TargetDecision:
     free_bytes: int = 0
 
 
+#: Shown when a device on a port reports a size of 0 (FR-001C, FR-005).
+NO_MEDIUM = (
+    "The device reports no capacity: an empty case, a card reader without a card, or a "
+    "drive the case does not detect. Check the drive inside it and plug it in again."
+)
+
+
 def required_bytes(source: DeviceInfo, config: Config) -> int:
     return source.size_bytes + config.target.min_free_margin_mib * (1 << 20)
 
@@ -84,6 +91,16 @@ def evaluate_target(
     checks: list[Check] = [Check("TGT_PORT", "Detected on TARGET port", OK, "TARGET")]
     fix: list[str] = []
     events: list[tuple[str, dict[str, Any]]] = []
+
+    if target.size_bytes == 0:
+        checks.append(Check("TGT_MEDIUM", "Drive readable", FAIL, "0 bytes · no drive"))
+        return TargetDecision(
+            ok=False,
+            checks=tuple(checks),
+            fix=(NO_MEDIUM, "It stays read-only. Remove it and plug in a working drive."),
+            events=(("TARGET_REJECTED", {"reason": "no_medium"}),),
+            required_bytes=need,
+        )
 
     if target.serial and source.serial:
         distinct = target.serial != source.serial

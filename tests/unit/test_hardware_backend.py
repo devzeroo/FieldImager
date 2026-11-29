@@ -119,13 +119,13 @@ def test_calibration_rejects_usb2_only_ports_and_ambiguity(fake):
 
 
 @pytest.mark.req("FR-001A")
-def test_calibration_explains_an_empty_case(fake):
+def test_an_empty_case_is_enough_to_calibrate_a_port(fake):
     backend = backend_for(fake)
     fake.plug("sda", "xhci-hcd.0", "usb2", "1", size=0)  # NVMe case without a usable disk
     backend.manager.scan_once()
     backend.manager.scan_once()
-    with pytest.raises(ValueError, match="no capacity"):
-        asyncio.run(backend.calibration_capture(Port.SOURCE))
+    capture = asyncio.run(backend.calibration_capture(Port.SOURCE))
+    assert capture.extra["usb3"].endswith("xhci-hcd.0/usb2/2-1")
 
 
 def calibrated_file(fake: FakeSys) -> DeviceFile:
