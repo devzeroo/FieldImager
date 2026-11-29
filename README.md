@@ -9,7 +9,7 @@
 [![CI](https://github.com/devzeroo/FieldImager/actions/workflows/ci.yml/badge.svg)](https://github.com/devzeroo/FieldImager/actions/workflows/ci.yml)
 [![Status](https://img.shields.io/badge/status-experimental-F59E0B?style=flat-square)](#read-this-first)
 [![Home lab](https://img.shields.io/badge/home%20lab-DIY-8B5CF6?style=flat-square)](#read-this-first)
-[![Version](https://img.shields.io/badge/version-1.0.0.dev0-0891B2?style=flat-square)](pyproject.toml)
+[![Version](https://img.shields.io/badge/version-1.0.0-0891B2?style=flat-square)](pyproject.toml)
 [![Platform](https://img.shields.io/badge/Raspberry%20Pi%205-16%20GB-C51A4A?style=flat-square&logo=raspberrypi&logoColor=white)](#hardware)
 [![OS](https://img.shields.io/badge/Raspberry%20Pi%20OS-trixie%20arm64-A22846?style=flat-square)](#install-on-the-raspberry-pi-5)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
@@ -286,7 +286,7 @@ sudo ./scripts/install.sh --dev      # later, with a signed release: git checkou
 sudo reboot
 ```
 
-There is no signed release yet, so for now the device can only be installed as a **development build** (`--dev`). The installer is idempotent and stops at the first error with a clear message. It:
+Without a signed release tag the device can only be installed as a **development build** (`--dev`); [docs/RELEASING.md](docs/RELEASING.md) explains how a release is signed and installed. The installer is idempotent and stops at the first error with a clear message. It:
 
 1. checks the hardware (Raspberry Pi 5) and the OS (trixie, arm64);
 2. installs the dependencies from [`system/packages.txt`](system/packages.txt) with `apt` (nothing comes from PyPI on the device);
@@ -549,6 +549,7 @@ Every runtime dependency comes from Debian packages, so versions are tracked by 
 | [Software Design Document](docs/SDD.md) | The complete spec: requirements, state machine, protection, imaging, auditing, integrity, tests |
 | [Traceability matrix](docs/traceability.md) | Every requirement and the tests that cover it (generated) |
 | [Hardware test script](tests/hardware/README.md) | The manual M5 checklist for the real Pi |
+| [Releasing a signed build](docs/RELEASING.md) | Release key, signing a version, installing it, and what changes on a release build |
 | [Reference screens](docs/ui/mockups.html) | Mockups of every screen |
 | [Review of spec v0.1.5](docs/review/2026-11-29-review-sdd-v0.1.5.md) | The review that produced v1.0 |
 | [Original "Portable Imager" spec v0.1.5](docs/history/Portable_Imager_SDD_v0.1.5.md) | Archived as received, in Portuguese |
