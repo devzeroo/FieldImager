@@ -124,7 +124,9 @@ async def main_flow(d: Driver, shots: list[Shot]) -> None:
     await d.cmd("start_acquisition")
     await d.until(lambda: d.fraction() >= 0.473)
     shots.append(Shot("s6-reading", d.snap()))
-    await d.until(lambda: d.state is State.VERIFYING and d.fraction() >= 0.3)
+    await d.until(
+        lambda: (d.controller.progress or {}).get("phase") == "verifying" and d.fraction() >= 0.3
+    )
     shots.append(Shot("s6-verifying", d.snap()))
     await d.at(State.COMPLETED)
     shots.append(Shot("s7-complete", d.snap()))
