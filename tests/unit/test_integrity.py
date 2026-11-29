@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -52,6 +53,10 @@ def device(tmp_path, keys):
     deploy.deploy_files(REPO, paths)
     private, public = keys
     manifest = release.release_manifest(REPO, "1.0.0")
+    # The device trusts this test key, not the project's committed one: list the key it has.
+    for item in manifest["files"]:
+        if item["path"] == "/etc/fieldimager/release-pubkey.pem":
+            item["sha256"] = hashlib.sha256(public).hexdigest()
     (paths.opt / "release").mkdir(parents=True, exist_ok=True)
     paths.release_manifest.write_bytes(dump(manifest))
     paths.release_signature.write_text(sign(paths.release_manifest.read_bytes(), private))
