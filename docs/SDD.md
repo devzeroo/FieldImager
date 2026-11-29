@@ -1,9 +1,9 @@
 # FieldImager — Especificação de Software (SDD)
 
-> **Versão:** 1.0.0-draft.2
+> **Versão:** 1.0.0-draft.3
 > **Status:** rascunho para revisão (substitui "Portable Imager" v0.1.5)
 > **Abordagem:** Spec-Driven Development
-> **Plataforma-alvo:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS Lite 64-bit (Debian 13 "trixie") + tela touch RTK CX101 10,1" 1920×1200 em paisagem (HDMI)
+> **Plataforma-alvo:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS 64-bit (Debian 13 "trixie", imagem com desktop já instalada, operada em modo quiosque) + tela touch RTK CX101 10,1" 1920×1200 em paisagem (HDMI)
 > **Escopo de uso:** experimental, acadêmico, didático e técnico **não pericial**
 > **Repositório:** https://github.com/devzeroo/FieldImager
 > **Revisão que originou esta versão:** [`docs/review/2026-11-29-revisao-sdd-v0.1.5.md`](review/2026-11-29-revisao-sdd-v0.1.5.md)
@@ -71,7 +71,7 @@ O FieldImager **não** substitui um write blocker de hardware e **não** alega c
 14. Log JSONL encadeado, gravado internamente e copiado ao TARGET.
 15. Relatório PDF + metadados JSON + `hashes.txt`.
 16. Ejeção segura do TARGET e nova sessão.
-17. UI em pt-BR (padrão) e inglês.
+17. UI em inglês (padrão) e pt-BR.
 18. Modo simulação e suíte de testes automatizados.
 
 ### 3.2 Fora (futuro)
@@ -122,6 +122,15 @@ O FieldImager **não** substitui um write blocker de hardware e **não** alega c
 
 O aviso aparece na tela inicial, no menu "Sobre" e no rodapé de todo relatório.
 
+### 4.5 Riscos de hardware registrados (aparelho de referência)
+
+| ID | Risco | Situação em 29/11/2026 | Mitigação na v1.0 |
+|---|---|---|---|
+| R-HW-1 | Fonte sem 5 A comprovados com `usb_max_current_enable=1` forçado | Fonte ligada, modelo não informado | CHK-012 avisa; `HEALTH_WARNING` em subtensão; relatório registra. Recomendado: fonte oficial 27 W ou disco com alimentação própria. |
+| R-HW-2 | Sem refrigeração ativa (65,9 °C em repouso) | Ventoinha será instalada depois | CHK-013 avisa; throttling registrado no log e no relatório; alerta na tela a partir de 85 °C. |
+| R-HW-3 | RTC sem bateria | Hora se perde sem rede | Confirmação de data/hora pelo operador em toda sessão (CHK-010). |
+| R-HW-4 | Desktop instalado no sistema | Mantido por decisão | Conversão para quiosque e endurecimento (§12.2, §20.2), verificados no pre-check. |
+
 ---
 
 ## 5. Plataforma de referência
@@ -132,7 +141,7 @@ O aviso aparece na tela inicial, no menu "Sobre" e no rodapé de todo relatório
 |---|---|---|
 | SBC | Raspberry Pi 5, 16 GB | 4 e 8 GB devem funcionar; 16 GB é a referência de teste. |
 | Fonte | Oficial 27 W USB-C (5,1 V / 5 A) | **Obrigatória para operação normal.** Com fonte menor, o firmware limita as portas USB a 600 mA no total (ver CHK-012). Forçar `usb_max_current_enable=1` sem fonte de 5 A tira esse limite e pode causar quedas de tensão no meio da aquisição. |
-| Refrigeração | Active Cooler oficial ou equivalente | Aquisições longas levam o SoC a throttling sem dissipação ativa. |
+| Refrigeração | Active Cooler oficial ou equivalente | Aquisições longas levam o SoC a throttling sem dissipação ativa. Ainda não instalado no aparelho de referência (risco R-HW-2, §4.5). |
 | Armazenamento do sistema | microSD ≥ 32 GB (referência atual: 64 GB) ou NVMe via HAT M.2 | Com microSD, preferir cartão A2 de alta resistência. Logs internos ficam em `/var/lib/fieldimager`. |
 | RTC | RTC interno do Pi 5 + bateria recarregável (ML-2020/ML-2032 oficial) | Sem bateria, a hora se perde sem rede (ver CHK-010). |
 | Tela | RTK CX101, 10,1", 1920×1200 a ~60 Hz, paisagem, HDMI-A-1 (área ativa ≈ 220×130 mm, ≈ 222 ppi). Touch USB `0416:c168` ("TSTP CTouch"), libinput, matriz identidade | A UI usa 1280×800 lógicos com `QT_SCALE_FACTOR=1.5`. O touch ocupa uma porta USB 2. |
@@ -156,7 +165,7 @@ A SOURCE fica à **esquerda** e o TARGET à **direita** no painel. A UI repete e
 | Item | Medido | Consequência na SDD |
 |---|---|---|
 | Placa | Pi 5 Model B Rev 1.1, 16 GB | Confere com §5.1. |
-| SO | Raspberry Pi OS **com desktop** (labwc + lightdm), Debian 13 trixie, arm64, kernel 6.18 | A v1.0 parte de **Lite** reinstalado. `install.sh` recusa imagem com desktop, salvo `--convert-desktop` (§20.2). |
+| SO | Raspberry Pi OS **com desktop** (labwc + lightdm), Debian 13 trixie, arm64, kernel 6.18 | **Decisão (29/11): manter a imagem atual.** `install.sh` converte essa imagem para quiosque (§20.2); Lite continua suportado. |
 | Tela | RTK CX101, HDMI-A-1, 1920×1200 a 61,5 Hz, paisagem | Resolução confirmada; escala 1,5. |
 | Touch | USB `0416:c168` na porta `3-2` (USB 2 do controlador `xhci-hcd.1`) | Touch é HID, não storage; a regra RO não o afeta. Essa porta não pode ser calibrada como SOURCE/TARGET. |
 | Boot | microSD 64 GB, ext4, sem NVMe | microSD é a referência da v1.0. |
@@ -171,7 +180,7 @@ A SOURCE fica à **esquerda** e o TARGET à **direita** no painel. A UI repete e
 
 | Componente | Escolha v1.0 |
 |---|---|
-| SO | Raspberry Pi OS Lite 64-bit (Debian 13 "trixie"), sem desktop |
+| SO | Raspberry Pi OS 64-bit (Debian 13 "trixie"). Referência: a imagem **com desktop** já instalada, convertida para quiosque pelo `install.sh` (sem `lightdm`, alvo `multi-user.target`, automount desativado). A imagem Lite também é suportada. |
 | Kernel | O da distribuição (referência: 6.18 `rpi-2712`) |
 | Quiosque | `cage` (compositor Wayland de aplicação única) iniciado por unit systemd no `tty1` |
 | Linguagem | Python 3 da distribuição (3.13 no trixie) |
@@ -216,7 +225,7 @@ A SOURCE fica à **esquerda** e o TARGET à **direita** no painel. A UI repete e
                              ▼
      fieldimager-integrity.service (ExecStartPre, root, roda antes)
                              ▼
-     Raspberry Pi OS Lite (udev rules, modprobe.d, serviços mascarados)
+     Raspberry Pi OS em quiosque (udev rules, modprobe.d, serviços mascarados)
                              ▼
                       Raspberry Pi 5
 ```
@@ -276,7 +285,7 @@ e01_segment_size = "2GiB"
 e01_compression = "deflate:fast"
 
 [ui]
-language = "pt_BR"
+language = "en"                # ou "pt_BR"
 scale = "auto"                 # ou 1.0 / 1.5
 ```
 
@@ -420,12 +429,12 @@ O redesenho de referência está em [`docs/ui/mockups.html`](ui/mockups.html). P
 ### 9.4 Textos
 
 - Mensagens dizem **o que aconteceu e o que fazer**. Ex.: "O destino não tem o label DestinoForenseRW. Formate e rotule a mídia em outro computador e conecte de novo."
-- Toda string da UI está em arquivo de tradução Qt (`.ts`), pt-BR e en.
+- A UI é escrita em inglês (texto-fonte das strings). A tradução pt-BR fica em arquivo Qt (`.ts`) e é escolhida em `fieldimager.toml` ou no menu admin. O relatório PDF segue o idioma da UI.
 - Códigos de evento, estados e CHK aparecem em fonte mono nos detalhes, sempre em inglês, para casar com o log.
 
 ### 9.5 Entrada de texto
 
-- Qt Virtual Keyboard com layout pt-BR, abre ao focar um campo.
+- Qt Virtual Keyboard com layouts en-US e pt-BR (acentos), abre ao focar um campo.
 - Operadores salvos (até 20, em `fieldimager.toml`) aparecem como chips.
 - Nome do arquivo é gerado: `<caso>_<evidência>_<AAAAMMDD-HHMMSS>` (caracteres fora de `[A-Za-z0-9._-]` viram `_`), editável.
 - Teclado USB numa porta USB 2 interna também funciona.
@@ -716,8 +725,9 @@ O número `10-` faz a regra rodar antes das regras de armazenamento padrão (`60
 
 O `install.sh` deve:
 
-- **remover**: `udisks2`, `mdadm`, `lvm2`, `multipath-tools`, `fwupd`, `smartmontools`, `bcache-tools`, `gvfs*`, `packagekit`;
-- **mascarar** quaisquer units remanescentes desses pacotes;
+- **remover**: `mdadm`, `lvm2`, `multipath-tools`, `fwupd`, `smartmontools`, `bcache-tools`, `packagekit`;
+- **`udisks2` e `gvfs*`**: remover quando isso não arrastar pacotes do desktop. Na imagem com desktop, onde `apt` removeria dependentes, **mascarar** `udisks2.service` e os volume monitors do `gvfs`, desativar o automount do `pcmanfm` e manter a regra udev com `UDISKS_IGNORE=1`. CHK-004/CHK-005 aceitam "removido" ou "mascarado e inativo";
+- **mascarar** quaisquer units remanescentes dos pacotes acima;
 - criar `/etc/modprobe.d/fieldimager.conf` com `blacklist sg` e `install sg /bin/false`;
 - garantir que nenhum `fstab` ou unit de montagem referencie dispositivos USB;
 - desabilitar `systemd-gpt-auto-generator` (`systemd.gpt_auto=0` em `cmdline.txt`).
@@ -1077,7 +1087,7 @@ FieldImager/
 
 ### 20.2 Instalação no Pi (por git)
 
-Pré-requisitos: Raspberry Pi OS Lite 64-bit gravado pelo Raspberry Pi Imager, usuário admin criado, rede só durante a instalação.
+Pré-requisitos: Raspberry Pi OS 64-bit (trixie), com desktop (como o aparelho de referência) ou Lite, usuário admin criado, rede só durante a instalação.
 
 ```bash
 sudo apt update && sudo apt install -y git
@@ -1090,7 +1100,7 @@ sudo reboot
 
 O que o `install.sh` faz (idempotente; aborta no primeiro erro com mensagem clara):
 
-1. Confere hardware (`/proc/device-tree/model` contém "Raspberry Pi 5"), SO (trixie, arm64) e que está numa tag (ou `--dev`). Se detectar imagem com desktop (`lightdm` ou `labwc` instalados), para e recomenda reinstalar o Raspberry Pi OS Lite; com `--convert-desktop`, desabilita `lightdm`, define `multi-user.target` como padrão e remove `udisks2`, `gvfs*` e o automount do `pcmanfm`.
+1. Confere hardware (`/proc/device-tree/model` contém "Raspberry Pi 5"), SO (trixie, arm64) e que está numa tag (ou `--dev`). Se detectar imagem com desktop (`lightdm` ou `labwc` instalados), converte para quiosque: desabilita `lightdm` e o autologin gráfico, define `multi-user.target` como padrão, desativa o automount do `pcmanfm` e trata `udisks2`/`gvfs` conforme §12.2. Os pacotes do desktop ficam instalados; `sudo fieldimager-admin desktop-mode on` volta temporariamente ao desktop para manutenção (registrado no log e indicado no pre-check).
 2. Verifica `release/manifest.sig` da tag com `keys/release-pubkey.pem` (recusa sem assinatura, salvo `--dev`).
 3. `apt install` de `system/packages.txt`; `apt purge` de `system/forbidden-packages.txt`.
 4. Cria usuário `fieldimager` (sem senha, sem shell de login, fora de `disk`/`sudo`) e grupo `fieldimager`.
@@ -1190,7 +1200,7 @@ Cada ADR terá arquivo próprio em `docs/adr/`. Resumo:
 | ADR-003 | Appliance em quiosque Wayland com `cage`, tela cheia | Aceito |
 | ADR-004 | Log JSONL com cadeia SHA-256 e ancoragem do hash final | Aceito |
 | ADR-005 | E01 por `ewfacquirestream` encapsulado em `ImageSink` | Aceito |
-| ADR-006 | **Plataforma Raspberry Pi 5 + Raspberry Pi OS Lite 64-bit (trixie)** no lugar de Orange Pi + Ubuntu. Motivo: hardware disponível, suporte de longo prazo, duas USB 3 em controladores separados, RTC integrado, documentação e kernel mantidos pela fundação. | Proposto |
+| ADR-006 | **Plataforma Raspberry Pi 5 + Raspberry Pi OS 64-bit (trixie)**, imagem com desktop atual convertida para quiosque, no lugar de Orange Pi + Ubuntu. Motivo: hardware disponível, suporte de longo prazo, duas USB 3 em controladores separados, RTC integrado, documentação e kernel mantidos pela fundação. | Proposto |
 | ADR-007 | **Separação de privilégios**: daemon root + UI sem privilégio por socket Unix. Motivo: a UI (Qt, QML, teclado virtual) é a maior superfície de código e não deve tocar em dispositivos. | Proposto |
 | ADR-008 | **Leitor próprio** alimentando RAW e E01. Motivo: progresso, hash e tratamento de setores iguais nos dois formatos, sem depender de `dd`/`ddrescue`. | Proposto |
 | ADR-009 | **Qt Quick/QML** no lugar de Qt Widgets. Motivo: aceleração pela GPU, gestos e animações nativos para touch, separação visual/lógica. | Proposto |
@@ -1205,16 +1215,17 @@ Cada ADR terá arquivo próprio em `docs/adr/`. Resumo:
 ## 24. Questões em aberto
 
 - [x] Tela: RTK CX101 10,1" 1920×1200 paisagem, HDMI, touch USB (medido em 28/11).
-- [ ] Confirmar Raspberry Pi OS Lite 64-bit (trixie) + `cage`. Hoje o Pi roda a versão com desktop; a proposta é reinstalar Lite.
+- [x] SO: manter o Raspberry Pi OS com desktop atual, convertido para quiosque com `cage` (decisão de 29/11).
 - [x] Armazenamento do sistema: microSD 64 GB (NVMe opcional no futuro).
-- [ ] Fonte oficial 27 W (o `config.txt` força `usb_max_current_enable=1`, o que não comprova 5 A) e Active Cooler (não detectado; 65,9 °C).
+- [ ] Fonte: modelo não informado; `usb_max_current_enable=1` forçado (risco R-HW-1).
+- [ ] Ventoinha/Active Cooler: será instalada depois (risco R-HW-2).
 - [ ] Bateria do RTC: hoje ausente. Comprar? (modelo recarregável oficial)
 - [ ] Executar a calibração no Pi real e registrar aqui os valores de `ID_PATH`/sysfs.
 - [ ] Validar nomes exatos dos pacotes no trixie (`system/packages.txt`).
 - [ ] Validar flags do `ewfacquirestream` da versão do trixie (§14.4).
 - [ ] Licença do repositório.
 - [ ] Onde fica a chave privada de release (arquivo offline, token, CI com segredo).
-- [ ] Idiomas: pt-BR + en bastam?
+- [x] Idioma: inglês padrão, pt-BR opcional (decisão de 29/11).
 - [ ] Política de retenção dos logs internos (padrão proposto: manter as últimas 200 sessões ou 2 GiB).
 - [x] Ferramenta E01: `ewfacquirestream`.
 - [x] Baseline: SHA-256 + Ed25519, chave privada fora, pre-check via systemd.
@@ -1245,6 +1256,7 @@ Cada ADR terá arquivo próprio em `docs/adr/`. Resumo:
 
 | Versão | Data | Alteração |
 |---|---|---|
+| 1.0.0-draft.3 | 2026-11-29 | Decisões do Daniel: UI em inglês por padrão (pt-BR opcional); manter o Raspberry Pi OS com desktop atual, convertido para quiosque (`udisks2`/`gvfs` mascarados quando não removíveis); riscos de hardware registrados em §4.5 (fonte, cooler, RTC, desktop). |
 | 1.0.0-draft.2 | 2026-11-29 | Inventário do Pi real (§5.1.1): tela RTK CX101 confirmada, touch numa USB 2, boot em microSD, kernel 6.18, desktop instalado (`install.sh --convert-desktop`), calibração com os dois caminhos sysfs de cada conector USB 3 (FR-001A), CHK-012 sinaliza `usb_max_current_enable` forçado, CHK-013 detecta o cooler. |
 | 1.0.0-draft.1 | 2026-11-29 | Produto renomeado para **FieldImager**. Plataforma trocada para Raspberry Pi 5 + Raspberry Pi OS Lite (ADR-006). Revisão completa ([revisão](review/2026-11-29-revisao-sdd-v0.1.5.md)): modelo de ameaça; separação daemon/UI (ADR-007); mecanismo udev concreto e endurecimento (módulo `sg`, mdadm, LVM, udisks2); identidade de dispositivo; TARGET só em arquivo, exFAT/ext4, espaço, ejeção; pipeline de leitura própria (ADR-008); verificação definida; setores ilegíveis; canonicalização e ancoragem do log; catálogo de eventos; baseline + selo (ADR-010); pre-check com energia, temperatura e relógio; máquina de estados com tabela de transições; contrato das telas e redesenho visual; protocolo UI↔daemon; estrutura do repositório; instalação e atualização por git; modo simulação; plano de testes e marcos. |
 | 0.1.5 | 2026-09-14 | (Portable Imager) Identidade física das portas USB via `ID_PATH`/sysfs, calibração, validação no boot, `USB_TOPOLOGY_MISMATCH`. |
