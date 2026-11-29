@@ -29,6 +29,7 @@ EXPECTED = {
     "s1-ready": "PrecheckScreen",
     "s2-source": "SourceScreen",
     "s3-rejected": "TargetScreen",
+    "s3-dirty": "TargetScreen",
     "s3-authorized": "TargetScreen",
     "s4-options": "OptionsScreen",
     "s5-review": "ReviewScreen",
@@ -325,3 +326,30 @@ def test_client_follows_a_running_daemon(tmp_path):
     finally:
         daemon.terminate()
         daemon.wait(timeout=10)
+
+
+@pytest.mark.req("FR-006E")
+def test_the_repair_button_asks_for_a_second_tap(shots):
+    plain = _Window(next(s for s in shots if s.name == "s3-rejected").snap)
+    try:
+        assert not plain.window.findChild(QQuickItem, "repairButton").isVisible()
+    finally:
+        plain.close()
+    w = _Window(next(s for s in shots if s.name == "s3-dirty").snap)
+    try:
+        assert w.window.findChild(QQuickItem, "repairButton").isVisible()
+        for _ in range(2):
+            QTest.mouseClick(
+                w.window,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+                w.center("repairButton"),
+            )
+            w.wait(0.1)
+            if not w.client.sent:
+                assert w.window.findChild(QQuickItem, "repairButton").property("text") == (
+                    "Tap again to repair"
+                )
+        assert [c for c, _ in w.client.sent] == ["repair_target"]
+    finally:
+        w.close()
