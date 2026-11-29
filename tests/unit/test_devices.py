@@ -283,7 +283,12 @@ def test_dirty_target_is_rejected_with_a_fix():
         10**11,
         partitions=(Partition("sdb1", 10**11, "exfat", "TargetMedia", dirty=True),),
     )
-    decision = policy.evaluate_target(target, source, 10**11, Config())
+    decision = policy.evaluate_target(target, source, 0, Config())  # a dirty volume is not probed
     assert not decision.ok
     assert ("TARGET_FS_DIRTY", {"partition": "sdb1", "fs": "exfat"}) in decision.events
     assert any("another computer" in step for step in decision.fix)
+    # Its free space was not measured: no "0 B < required" and no advice to use bigger media.
+    space = next(c for c in decision.checks if c.id == "TGT_SPACE")
+    assert (space.status, space.value) == (policy.WAIT, "not checked")
+    assert not any("free" in step for step in decision.fix)
+    assert not any(e == "TARGET_INSUFFICIENT_SPACE" for e, _ in decision.events)
