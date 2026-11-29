@@ -59,6 +59,29 @@ def test_happy_path_to_ejected_and_new_session(tmp_path):
 
 
 @pytest.mark.req("FR-019")
+def test_removing_media_in_precheck_clears_chk_007_without_retry(tmp_path):
+    async def main():
+        h = Harness(tmp_path)
+        await h.start()
+        await h.plug("SOURCE", "t7")
+        await h.plug("TARGET", "passport")
+
+        def port_checks():
+            groups = h.controller.snapshot()["checks"]["groups"]
+            return [i["status"] for g in groups for i in g["items"] if i["id"] == "CHK-007"]
+
+        assert port_checks() == ["fail", "fail"]
+        await h.unplug("SOURCE")
+        await h.unplug("TARGET")
+        assert port_checks() == ["ok", "ok"]
+        await h.cmd("confirm_clock", confirmed=True)
+        assert h.state is S.WAIT_SOURCE
+        await h.stop()
+
+    run(main())
+
+
+@pytest.mark.req("FR-019")
 def test_precheck_needs_the_clock_confirmation(tmp_path):
     async def main():
         h = Harness(tmp_path)
