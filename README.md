@@ -24,7 +24,7 @@
 </div>
 
 <!--
-  Narrated film (81 s). GitHub only plays a video inline when it is uploaded through the web editor:
+  Narrated film (86 s). GitHub only plays a video inline when it is uploaded through the web editor:
   edit this file on github.com, drag docs/media/fieldimager-film-web.mp4 (kept outside the repo) into
   the editor, and replace this comment with the https://github.com/user-attachments/assets/... line it inserts.
 -->
