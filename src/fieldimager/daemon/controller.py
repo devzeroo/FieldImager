@@ -256,7 +256,7 @@ class Controller:
                 self.cmd_new_session,
             ),
             "admin_login": (
-                frozenset({S.WAIT_SOURCE, S.NOT_CALIBRATED, S.TOPOLOGY_MISMATCH}),
+                frozenset({S.PRECHECK, S.WAIT_SOURCE, S.NOT_CALIBRATED, S.TOPOLOGY_MISMATCH}),
                 self.cmd_admin_login,
             ),
             "admin_exit": (frozenset({S.ADMIN}), self.cmd_admin_exit),

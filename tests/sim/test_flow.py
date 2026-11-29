@@ -74,6 +74,10 @@ def test_removing_media_in_precheck_clears_chk_007_without_retry(tmp_path):
         await h.unplug("SOURCE")
         await h.unplug("TARGET")
         assert port_checks() == ["ok", "ok"]
+        # Admin mode opens before the clock is confirmed (the clock may be what needs fixing).
+        await h.cmd("admin_login", pin=h.scenario.admin_pin)
+        assert h.state is S.ADMIN
+        await h.cmd("admin_exit")
         await h.cmd("confirm_clock", confirmed=True)
         assert h.state is S.WAIT_SOURCE
         await h.stop()

@@ -253,6 +253,22 @@ def test_the_top_bar_shows_the_zone_and_the_clock_opens_the_dialog(shots):
         w.close()
 
 
+@pytest.mark.req("SR-016")
+def test_the_system_screen_has_a_visible_admin_button(shots):
+    w = _Window(next(s for s in shots if s.name == "s1-clock").snap)
+    try:
+        QTest.mouseClick(
+            w.window,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            w.center("adminButton"),
+        )
+        w.wait(0.1)
+        assert w.window.findChild(QQuickItem, "pinPad").isVisible()
+    finally:
+        w.close()
+
+
 @pytest.mark.req("ADR-007", "SR-013")
 def test_client_follows_a_running_daemon(tmp_path):
     from fieldimager.ui.client import DaemonClient
