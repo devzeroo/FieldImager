@@ -529,3 +529,47 @@ def test_interrupted_session_is_closed_on_restart(tmp_path):
         await h2.stop()
 
     run(main())
+
+
+@pytest.mark.req("FR-006", "FR-006E")
+def test_a_target_pulled_without_eject_can_be_repaired_on_the_device(tmp_path):
+    dirty = {
+        **TARGET,
+        "id": "nvme",
+        "serial": "50026B76",
+        "partitions": [
+            {"name": "sdb1", "fs": "exfat", "label": "TargetMedia", "size": 10**12, "dirty": True}
+        ],
+    }
+    wrong = {
+        **dirty,
+        "id": "wrong",
+        "partitions": [{**dirty["partitions"][0], "label": "Backup"}],
+    }
+
+    async def main():
+        h = Harness(tmp_path, devices=[SOURCE, dirty, wrong])
+        await h.to_wait_source()
+        await h.plug("SOURCE", "t7", S.WAIT_TARGET)
+        # A dirty volume without the label is not offered a repair.
+        await h.plug("TARGET", "wrong", S.TARGET_REJECTED)
+        assert not h.controller.snapshot()["target"]["repairable"]
+        assert (await h.fails("repair_target")).code == "INVALID_STATE"
+        await h.unplug("TARGET", S.WAIT_TARGET)
+
+        await h.plug("TARGET", "nvme", S.TARGET_REJECTED)
+        target = h.controller.snapshot()["target"]
+        assert target["repairable"]
+        assert any("Repair file system" in step for step in target["fix"])
+        assert (await h.cmd("repair_target")) == {"repaired": True}
+        assert h.state is S.ACQUISITION_OPTIONS
+        target = h.controller.snapshot()["target"]
+        assert target["status"] == "authorized" and not target["repairable"]
+        assert any(t.get("status") == "repairing" for t in h.topics("target") if t)
+        await h.stop()
+        text = "".join(p.read_text() for p in h.session_logs())
+        for name in ("TARGET_FS_DIRTY", "TARGET_REPAIR_STARTED", "TARGET_REPAIRED"):
+            assert name in text
+        assert text.index("TARGET_REPAIR_STARTED") < text.index("TARGET_RW_GRANTED")
+
+    run(main())

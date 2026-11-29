@@ -268,7 +268,7 @@ def test_ext4_and_exfat_dirty_flags():
     assert not blkid.exfat_dirty(b"short")
 
 
-@pytest.mark.req("FR-006")
+@pytest.mark.req("FR-006", "FR-006E")
 def test_dirty_target_is_rejected_with_a_fix():
     from fieldimager.core.config import Config
     from fieldimager.core.model import DeviceInfo, Partition
@@ -292,3 +292,16 @@ def test_dirty_target_is_rejected_with_a_fix():
     assert (space.status, space.value) == (policy.WAIT, "not checked")
     assert not any("free" in step for step in decision.fix)
     assert not any(e == "TARGET_INSUFFICIENT_SPACE" for e, _ in decision.events)
+    # Nothing else is wrong, so it can be repaired on the device (FR-006E) ...
+    assert decision.repairable and any("Repair file system" in step for step in decision.fix)
+    # ... but not when the label is missing too.
+    unlabeled = DeviceInfo(
+        "/dev/sdb",
+        "q",
+        "Tgt",
+        "T1",
+        10**11,
+        partitions=(Partition("sdb1", 10**11, "exfat", "Backup", dirty=True),),
+    )
+    other = policy.evaluate_target(unlabeled, source, 0, Config())
+    assert not other.repairable and not any("Repair file system" in s for s in other.fix)
