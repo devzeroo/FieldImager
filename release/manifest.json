@@ -11,7 +11,7 @@
     "/usr/bin/cage",
     "/usr/bin/python3"
   ],
-  "created_at": "2026-11-29T20:08:04Z",
+  "created_at": "2026-11-29T20:47:03Z",
   "files": [
     {
       "mode": "0644",
@@ -56,7 +56,7 @@
     {
       "mode": "0644",
       "path": "/opt/fieldimager/lib/fieldimager/__init__.py",
-      "sha256": "8f5e6aed1808616785ab334a2530faf380759aec9fa9d6b5bb1433c5c11d7ae3"
+      "sha256": "9cbfebb79eb50d7fc2b7328957d8bb76dceaeb6ce2ad046f335a6400eafc9bb7"
     },
     {
       "mode": "0644",
@@ -186,7 +186,7 @@
     {
       "mode": "0644",
       "path": "/opt/fieldimager/lib/fieldimager/daemon/system.py",
-      "sha256": "51ff8c71cf44d1f75c2de1e627fe9b7b1c5247c80279225bff5493248d5a720d"
+      "sha256": "f916e2959ded56da09159e48bd882cb6913e7c58529b8a58a47fc7febc57e9dc"
     },
     {
       "mode": "0644",
@@ -336,7 +336,7 @@
     {
       "mode": "0644",
       "path": "/opt/fieldimager/lib/fieldimager/tools/ui_preview.py",
-      "sha256": "25bd17d67566604634a1d60bca9b77c3fc4dfdb4870e6167deb1d98bd473d276"
+      "sha256": "d1865af500fead1daa57d27355000856899ead825abc8fe49e01bf4279b319ca"
     },
     {
       "mode": "0644",
@@ -501,7 +501,7 @@
     {
       "mode": "0644",
       "path": "/opt/fieldimager/lib/fieldimager/ui/qml/components/Screen.qml",
-      "sha256": "7af7a6601d6a32a9e382c09d903efbb62565965819528ae5586485445d7b8fe6"
+      "sha256": "de9cf61a82d0da8a138d52466a06b64a1ea21149ddd8b84135762f4cb3244dc2"
     },
     {
       "mode": "0644",
@@ -551,7 +551,7 @@
     {
       "mode": "0644",
       "path": "/opt/fieldimager/lib/fieldimager/ui/qml/screens/AdminScreen.qml",
-      "sha256": "ae8862eae973613fac63a3c426886f9cef01277a27356d8d2e846fd4bb2095ec"
+      "sha256": "097cd20fc5d583c58c1d36a1093f23c94e3446f115b235f915c7e6c2b0192b23"
     },
     {
       "mode": "0644",
@@ -664,7 +664,7 @@
       "sha256": "b074212760667d9d6bfe2d3fb80af250a8226b2f7df2cdc88ff3dbcc5ae67f73"
     }
   ],
-  "git_commit": "ced0674d9cc9e7ee56f6a616f3072f2d5773077d",
+  "git_commit": "870820a7bc7c857800f263ed1facc395ae11a096",
   "hash_alg": "sha256",
   "mode": "release",
   "packages": {
@@ -694,5 +694,5 @@
   },
   "product": "FieldImager",
   "schema": 1,
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
