@@ -96,8 +96,7 @@ Screen {
                 visible: screen.ready
                 Layout.fillWidth: true
                 text: "Plug the <b><font color='" + Theme.source + "'>source media</font></b> into the "
-                      + "<b><font color='" + Theme.source + "'>SOURCE</font></b> port, on the left of "
-                      + "the panel."
+                      + "<b><font color='" + Theme.source + "'>SOURCE</font></b> port."
                 textFormat: Text.StyledText
                 color: Theme.text
                 font.family: Theme.sans
