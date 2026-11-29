@@ -1,0 +1,228 @@
+"""Headless UI tests: every screen renders from real snapshots, holds need a hold, and the
+socket client follows a running daemon (SDD 9, 10; NFR-001, NFR-009, NFR-011)."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+pytest.importorskip("PySide6.QtQuick", reason="PySide6 is needed for the UI tests")
+
+from PySide6.QtCore import QObject, QPoint, Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQuick import QQuickItem
+from PySide6.QtTest import QTest
+
+from fieldimager.tools import ui_preview
+
+ROOT = Path(__file__).resolve().parents[2]
+
+EXPECTED = {
+    "boot": "BootScreen",
+    "s1-clock": "PrecheckScreen",
+    "s1-ready": "PrecheckScreen",
+    "s2-source": "SourceScreen",
+    "s3-rejected": "TargetScreen",
+    "s3-authorized": "TargetScreen",
+    "s4-options": "OptionsScreen",
+    "s5-review": "ReviewScreen",
+    "s6-reading": "AcquisitionScreen",
+    "s6-verifying": "AcquisitionScreen",
+    "s7-complete": "CompleteScreen",
+    "s7-ejected": "CompleteScreen",
+    "x1-fault": "FaultScreen",
+    "x1-acknowledged": "FaultScreen",
+    "x4-aborted": "StoppedScreen",
+    "sim-drawer": "PrecheckScreen",
+    "x2-untrusted": "UntrustedScreen",
+    "x3-not-calibrated": "TopologyScreen",
+    "pin-pad": "TopologyScreen",
+    "a1-admin": "AdminScreen",
+    "a1-calibration": "AdminScreen",
+    "x3-topology": "TopologyScreen",
+}
+
+
+@pytest.fixture(scope="module")
+def shots():
+    return ui_preview.collect(time_scale=8000.0)
+
+
+def app() -> QGuiApplication:
+    return QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
+
+
+@pytest.mark.req("FR-022", "NFR-009", "NFR-011")
+def test_every_screen_renders_without_qml_warnings(shots, tmp_path):
+    results = ui_preview.render(shots, None, settle=0.05)
+    assert set(results) == set(EXPECTED)
+    for name, rendered in results.items():
+        assert rendered.warnings == [], name
+        assert rendered.screen == EXPECTED[name], name
+
+
+@pytest.mark.req("NFR-009")
+def test_device_resolution_renders(shots, tmp_path):
+    one = [s for s in shots if s.name == "s6-reading"]
+    results = ui_preview.render(one, tmp_path, scale=1.5, settle=0.05)
+    assert results["s6-reading"].warnings == []
+    from PySide6.QtGui import QImage
+
+    image = QImage(str(tmp_path / "s6-reading.png"))
+    assert (image.width(), image.height()) == (1920, 1200)
+
+
+class _Window:
+    """Main.qml with a stand-in client, for interaction tests."""
+
+    def __init__(self, snap):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtQml import QQmlApplicationEngine
+
+        from fieldimager.ui.app import MAIN_QML
+
+        app()
+        self.client = _client_class()(snap)
+        self.engine = QQmlApplicationEngine()
+        self.engine.rootContext().setContextProperty("daemon", self.client)
+        self.engine.rootContext().setContextProperty("fieldimagerKeyboard", False)
+        self.engine.load(QUrl.fromLocalFile(str(MAIN_QML)))
+        self.window = self.engine.rootObjects()[0]
+        self.window.setProperty("width", 1280)
+        self.window.setProperty("height", 800)
+        self.wait(0.1)
+
+    def wait(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            app().processEvents()
+            time.sleep(0.01)
+
+    def center(self, name):
+        item = self.window.findChild(QQuickItem, name)
+        assert item is not None, name
+        point = item.mapToScene(item.boundingRect().center())
+        return QPoint(int(point.x()), int(point.y()))
+
+    def close(self):
+        self.window.close()
+        self.engine.deleteLater()
+
+
+def _client_class():
+    from PySide6.QtCore import Property, Signal, Slot
+
+    class Client(QObject):
+        snapChanged = Signal()
+        connectedChanged = Signal()
+        result = Signal(int, bool, "QVariantMap", "QVariantMap")
+
+        def __init__(self, snap):
+            super().__init__()
+            self._snap = snap
+            self.sent = []
+
+        @Property("QVariantMap", notify=snapChanged)
+        def snap(self):
+            return self._snap
+
+        @Property(bool, notify=connectedChanged)
+        def connected(self):
+            return True
+
+        @Slot(str, result=int)
+        @Slot(str, "QVariantMap", result=int)
+        def send(self, cmd, args=None):
+            self.sent.append((cmd, dict(args or {})))
+            return len(self.sent)
+
+    return Client
+
+
+@pytest.mark.req("NFR-001")
+def test_start_needs_a_full_hold(shots):
+    review = next(s for s in shots if s.name == "s5-review")
+    w = _Window(review.snap)
+    try:
+        where = w.center("hold")
+        QTest.mousePress(w.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, where)
+        w.wait(0.5)
+        QTest.mouseRelease(
+            w.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, where
+        )
+        w.wait(0.1)
+        assert [c for c, _ in w.client.sent] == []
+
+        QTest.mousePress(w.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, where)
+        w.wait(1.7)
+        QTest.mouseRelease(
+            w.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, where
+        )
+        w.wait(0.1)
+        assert [c for c, _ in w.client.sent] == ["start_acquisition"]
+    finally:
+        w.close()
+
+
+@pytest.mark.req("ADR-007", "SR-013")
+def test_client_follows_a_running_daemon(tmp_path):
+    from fieldimager.ui.client import DaemonClient
+
+    socket = tmp_path / "control.sock"
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    daemon = subprocess.Popen(  # noqa: S603 - fixed argument list, no shell
+        [
+            sys.executable,
+            "-m",
+            "fieldimager.daemon",
+            "--sim",
+            str(ROOT / "sim" / "scenarios" / "happy_path.toml"),
+            "--socket",
+            str(socket),
+            "--state-dir",
+            str(tmp_path / "state"),
+        ],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        app()
+        client = DaemonClient(str(socket))
+        results = []
+        client.result.connect(lambda *r: results.append(r))
+        client.start()
+
+        def until(check, timeout=10.0):
+            end = time.monotonic() + timeout
+            while not check():
+                assert time.monotonic() < end, client.snap.get("state")
+                app().processEvents()
+                time.sleep(0.01)
+
+        def state():
+            return (client.snap.get("state") or {}).get("state")
+
+        until(lambda: client.connected)
+        assert state() == "PRECHECK"
+        assert client.snap["meta"]["sim"] is True
+
+        client.send("confirm_clock", {"confirmed": True})
+        until(lambda: state() == "WAIT_SOURCE")
+        client.send("sim_plug", {"port": "SOURCE", "device": "t7"})
+        until(lambda: state() == "WAIT_TARGET")
+        assert client.snap["source"]["status"] == "protected"
+
+        bad = client.send("start_acquisition", {})
+        until(lambda: any(r[0] == bad for r in results))
+        reply = next(r for r in results if r[0] == bad)
+        assert reply[1] is False and reply[3]["code"] == "INVALID_STATE"
+    finally:
+        daemon.terminate()
+        daemon.wait(timeout=10)

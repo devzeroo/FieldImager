@@ -1,4 +1,3 @@
-"""PySide6/QML user interface (M1). Must not import devices, protection or imaging.
-
-Placeholder: implemented in a later milestone (SDD section 25).
+"""PySide6/QML touch interface (SDD 9). Unprivileged: talks to the daemon only through
+its socket, and must not import device, protection, imaging or daemon code (ADR-007).
 """

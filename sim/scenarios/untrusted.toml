@@ -1,0 +1,5 @@
+[scenario]
+name = "Untrusted software"
+description = "A protected file differs from the signed release: screen X2."
+integrity = "UNTRUSTED"
+integrity_file = "/opt/fieldimager/fieldimager/protection/policy.py"
