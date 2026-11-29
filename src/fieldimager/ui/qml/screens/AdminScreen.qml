@@ -167,11 +167,15 @@ Screen {
                           : screen.wifi.ssid ? screen.wifi.ssid + " · " + (screen.wifi.ip || "no address yet")
                           : "On, not connected. Pick a network."
                 }
+                // Every network is listed at full height; the whole screen scrolls instead
+                // of this list, so no row is ever hidden.
                 ListView {
                     id: nets
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 60
+                    Layout.preferredHeight: contentHeight
+                    interactive: false
                     clip: true
                     spacing: 4
                     model: screen.wifi ? screen.wifi.networks || [] : []
