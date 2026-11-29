@@ -1,0 +1,178 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "How a TARGET earns write access",
+  "subtitle": "Every check runs with the disk still read-only; any failure keeps it that way",
+  "output": "workflow/fieldimager-target-gate.html",
+  "quality_profile": "showcase",
+  "locale": "en",
+  "feedback_links": false
+ },
+ "lanes": [
+  {
+   "id": "media",
+   "label": "Operator + media"
+  },
+  {
+   "id": "checks",
+   "label": "fieldimagerd checks (disk RO)"
+  },
+  {
+   "id": "reject",
+   "label": "Rejected (stays RO)",
+   "variant": "exception"
+  },
+  {
+   "id": "write",
+   "label": "Write enablement"
+  }
+ ],
+ "mainPath": [
+  "plug",
+  "port",
+  "label",
+  "fs",
+  "space",
+  "enable"
+ ],
+ "nodes": [
+  {
+   "id": "plug",
+   "lane": "media",
+   "col": 0,
+   "type": "external",
+   "label": "Plug media",
+   "sublabel": "into the TARGET port",
+   "width": 132
+  },
+  {
+   "id": "port",
+   "lane": "checks",
+   "col": 1,
+   "type": "security",
+   "label": "Right port?",
+   "sublabel": "calibrated, not SOURCE",
+   "width": 132
+  },
+  {
+   "id": "label",
+   "lane": "checks",
+   "col": 2,
+   "type": "security",
+   "label": "Label TargetMedia?",
+   "sublabel": "exactly one, blkid -p",
+   "width": 132
+  },
+  {
+   "id": "fs",
+   "lane": "checks",
+   "col": 3,
+   "type": "security",
+   "label": "exFAT/ext4, clean?",
+   "sublabel": "superblock flag",
+   "width": 132
+  },
+  {
+   "id": "space",
+   "lane": "checks",
+   "col": 4,
+   "type": "security",
+   "label": "Enough space?",
+   "sublabel": "integrity + RO probe",
+   "width": 132
+  },
+  {
+   "id": "enable",
+   "lane": "write",
+   "col": 5,
+   "type": "backend",
+   "label": "setrw + mount",
+   "sublabel": "rw, noexec; test write",
+   "width": 132
+  },
+  {
+   "id": "rejected",
+   "lane": "reject",
+   "col": 2,
+   "type": "security",
+   "label": "Target rejected",
+   "sublabel": "reason on screen",
+   "width": 132
+  },
+  {
+   "id": "repair",
+   "lane": "reject",
+   "col": 3,
+   "type": "backend",
+   "label": "Repair file system",
+   "sublabel": "fsck, never format",
+   "width": 132
+  }
+ ],
+ "edges": [
+  {
+   "from": "plug",
+   "to": "port"
+  },
+  {
+   "from": "port",
+   "to": "label",
+   "label": "yes"
+  },
+  {
+   "from": "label",
+   "to": "fs",
+   "label": "yes"
+  },
+  {
+   "from": "fs",
+   "to": "space",
+   "label": "yes"
+  },
+  {
+   "from": "space",
+   "to": "enable",
+   "label": "yes",
+   "variant": "emphasis"
+  },
+  {
+   "from": "label",
+   "to": "rejected",
+   "label": "any no",
+   "variant": "security",
+   "role": "error"
+  },
+  {
+   "from": "fs",
+   "to": "repair",
+   "label": "only dirty",
+   "variant": "dashed",
+   "role": "branch"
+  },
+  {
+   "from": "repair",
+   "to": "rejected",
+   "label": "fsck failed",
+   "variant": "security"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Fail-closed",
+   "items": [
+    "Any failed check rejects the TARGET and keeps the disk RO",
+    "A repaired volume goes through every check again"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Audited",
+   "items": [
+    "Each step writes an event: TARGET_LABEL_READ, TARGET_FS_DIRTY, TARGET_RW_GRANTED",
+    "FieldImager never formats or labels media"
+   ]
+  }
+ ]
+}

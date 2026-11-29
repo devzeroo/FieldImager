@@ -1,0 +1,205 @@
+{
+ "schema_version": 3,
+ "diagram_type": "lifecycle",
+ "meta": {
+  "title": "FieldImager acquisition session (simplified)",
+  "subtitle": "States live only in the root daemon; the touch UI just shows them",
+  "output": "lifecycle/fieldimager-session.html",
+  "quality_profile": "showcase",
+  "locale": "en",
+  "feedback_links": false
+ },
+ "mainPath": [
+  "boot",
+  "precheck",
+  "media",
+  "acquiring",
+  "verifying",
+  "completed"
+ ],
+ "states": [
+  {
+   "id": "boot",
+   "type": "start",
+   "label": "Boot",
+   "sublabel": "integrity result",
+   "step": "01"
+  },
+  {
+   "id": "precheck",
+   "type": "decision",
+   "label": "Pre-check",
+   "sublabel": "16 checks",
+   "step": "02"
+  },
+  {
+   "id": "media",
+   "type": "decision",
+   "label": "Media checks",
+   "sublabel": "RO src, RW tgt",
+   "step": "03"
+  },
+  {
+   "id": "acquiring",
+   "type": "active",
+   "label": "Acquiring",
+   "sublabel": "read, hash, write",
+   "step": "04"
+  },
+  {
+   "id": "verifying",
+   "type": "active",
+   "label": "Verifying",
+   "sublabel": "read back",
+   "step": "05"
+  },
+  {
+   "id": "completed",
+   "type": "success",
+   "label": "Completed",
+   "sublabel": "report, eject",
+   "step": "06"
+  },
+  {
+   "id": "untrusted",
+   "type": "failure",
+   "label": "Untrusted",
+   "sublabel": "bad baseline",
+   "tag": "terminal"
+  },
+  {
+   "id": "admin",
+   "type": "external",
+   "label": "Admin mode",
+   "sublabel": "PIN only"
+  },
+  {
+   "id": "rejected",
+   "type": "failure",
+   "label": "Rejected",
+   "sublabel": "stays RO"
+  },
+  {
+   "id": "fault",
+   "type": "failure",
+   "label": "Fault",
+   "sublabel": "RO lost, mounted"
+  },
+  {
+   "id": "compromised",
+   "type": "failure",
+   "label": "Compromised",
+   "sublabel": "fault mid-run"
+  },
+  {
+   "id": "error",
+   "type": "neutral",
+   "label": "Stopped",
+   "sublabel": "I/O or abort"
+  }
+ ],
+ "transitions": [
+  {
+   "from": "boot",
+   "to": "precheck",
+   "label": "ok"
+  },
+  {
+   "from": "precheck",
+   "to": "media",
+   "label": "ready"
+  },
+  {
+   "from": "media",
+   "to": "acquiring",
+   "label": "start"
+  },
+  {
+   "from": "acquiring",
+   "to": "verifying",
+   "label": "read"
+  },
+  {
+   "from": "verifying",
+   "to": "completed",
+   "label": "done"
+  },
+  {
+   "from": "completed",
+   "to": "precheck",
+   "label": "new",
+   "variant": "dashed"
+  },
+  {
+   "from": "boot",
+   "to": "untrusted",
+   "label": "bad",
+   "variant": "security"
+  },
+  {
+   "from": "precheck",
+   "to": "admin",
+   "label": "PIN"
+  },
+  {
+   "from": "admin",
+   "to": "precheck",
+   "label": "exit",
+   "variant": "dashed"
+  },
+  {
+   "from": "media",
+   "to": "rejected",
+   "label": "no",
+   "variant": "security"
+  },
+  {
+   "from": "rejected",
+   "to": "media",
+   "label": "repair",
+   "variant": "dashed"
+  },
+  {
+   "from": "media",
+   "to": "fault",
+   "label": "fault",
+   "variant": "security"
+  },
+  {
+   "from": "fault",
+   "to": "precheck",
+   "label": "ack",
+   "variant": "dashed"
+  },
+  {
+   "from": "acquiring",
+   "to": "compromised",
+   "label": "fault",
+   "variant": "security"
+  },
+  {
+   "from": "acquiring",
+   "to": "error",
+   "label": "stop",
+   "variant": "security"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Happy path",
+   "items": [
+    "Every step waits for the previous one to pass (rule R-1)",
+    "SOURCE and TARGET validation, options, review and eject are folded in here"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Fail-closed exits",
+   "items": [
+    "A fault stops acquisition, unmounts the TARGET and marks the image .INCOMPLETE",
+    "There is no continue: a new session starts from the pre-check"
+   ]
+  }
+ ]
+}
