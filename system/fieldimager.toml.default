@@ -1,0 +1,25 @@
+# FieldImager general settings (SDD section 7).
+# Installed as /etc/fieldimager/fieldimager.toml and covered by the device seal:
+# change it only through admin mode.
+
+[target]
+# Volume label the TARGET partition must carry, byte for byte (FR-006).
+# At most 11 characters, so that it fits on exFAT as well as ext4.
+authorized_label = "FI_TARGET"
+allowed_filesystems = ["exfat", "ext4"]
+min_free_margin_mib = 64
+
+[monitor]
+interval_idle_s = 5
+interval_acquiring_s = 2
+summary_every_s = 60
+
+[imaging]
+block_size_mib = 4
+bad_sector_limit = 4096        # unreadable sectors before aborting
+e01_segment_size = "2GiB"
+e01_compression = "deflate:fast"
+
+[ui]
+language = "en"                # or "pt_BR"
+scale = "auto"                 # or 1.0 / 1.5
