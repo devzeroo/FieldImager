@@ -248,9 +248,8 @@ def apply_options(current: Options, args: dict[str, Any]) -> Options:
     if not isinstance(name, str):
         errors["file_name"] = "Must be text."
         values["file_name"] = ""
-    elif name:
-        if name != sanitize(name) or name.startswith(".") or len(name) > 100:
-            errors["file_name"] = "Use only letters, digits, '.', '_' and '-' (at most 100)."
+    elif name and (name != sanitize(name) or name.startswith(".") or len(name) > 100):
+        errors["file_name"] = "Use only letters, digits, '.', '_' and '-' (at most 100)."
 
     return Options(**values, errors=errors)
 
