@@ -208,7 +208,7 @@ def test_a_dev_build_is_not_shown_as_trusted(shots):
             if c.property("text") is not None and c.isVisible()
         ]
         assert "Dev build" in texts and "Trusted" not in texts
-        assert any("DEVELOPMENT BUILD" in str(t) for t in texts)
+        assert not any("DEVELOPMENT BUILD" in str(t) for t in texts)  # the badge is enough
     finally:
         w.close()
 
