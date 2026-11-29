@@ -149,7 +149,10 @@ def evaluate_target(
         fix.append("Check and repair it on another computer: it was not safely removed.")
         events.append(("TARGET_FS_DIRTY", {"partition": volume.name, "fs": fs}))
 
-    if free_bytes >= need:
+    usable = len(labeled) == 1 and fs in allowed and not (volume is not None and volume.dirty)
+    if not usable:  # the volume is not mounted to measure it: 0 B would be misleading
+        checks.append(Check("TGT_SPACE", "Free space", WAIT, "not checked"))
+    elif free_bytes >= need:
         checks.append(Check("TGT_SPACE", "Free space", OK, f"{human(free_bytes)} free"))
     else:
         checks.append(

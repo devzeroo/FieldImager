@@ -148,7 +148,9 @@ def test_rejected_target_stays_read_only_and_can_be_replaced(tmp_path):
         target = h.controller.snapshot()["target"]
         assert target["status"] == "rejected"
         failed = {c["id"]: c["value"] for c in target["checks"] if c["status"] == "fail"}
-        assert set(failed) == {"TGT_LABEL", "TGT_FS", "TGT_SPACE"}
+        assert set(failed) == {"TGT_LABEL", "TGT_FS"}
+        space = next(c for c in target["checks"] if c["id"] == "TGT_SPACE")
+        assert (space["status"], space["value"]) == ("wait", "not checked")
         assert failed["TGT_LABEL"] == "found: BACKUP_2024"
         assert any("TargetMedia" in step for step in target["fix"])
         await h.unplug("TARGET", S.WAIT_TARGET)
