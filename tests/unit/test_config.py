@@ -58,7 +58,7 @@ def test_integer_scale_is_accepted():
 
 @pytest.mark.req("FR-006")
 def test_label_length_limits():
-    assert label_fits("FI_TARGET", "exfat") and label_fits("FI_TARGET", "ext4")
+    assert label_fits("TargetMedia", "exfat") and label_fits("TargetMedia", "ext4")
     assert label_fits("A" * 11, "exfat") and not label_fits("A" * 12, "exfat")
     assert label_fits("A" * 16, "ext4") and not label_fits("A" * 17, "ext4")
     assert not label_fits("Ç" * 9, "ext4")  # 18 bytes in UTF-8

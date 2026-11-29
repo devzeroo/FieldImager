@@ -5,7 +5,7 @@
 [target]
 # Volume label the TARGET partition must carry, byte for byte (FR-006).
 # At most 11 characters, so that it fits on exFAT as well as ext4.
-authorized_label = "FI_TARGET"
+authorized_label = "TargetMedia"
 allowed_filesystems = ["exfat", "ext4"]
 min_free_margin_mib = 64
 

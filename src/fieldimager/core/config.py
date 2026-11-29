@@ -50,7 +50,7 @@ def parse_size(text: str) -> int:
 
 @dataclass(frozen=True)
 class TargetConfig:
-    authorized_label: str = "FI_TARGET"
+    authorized_label: str = "TargetMedia"
     allowed_filesystems: tuple[str, ...] = ("exfat", "ext4")
     min_free_margin_mib: int = 64
 
