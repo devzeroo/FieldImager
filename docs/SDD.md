@@ -1,9 +1,9 @@
 # FieldImager — Especificação de Software (SDD)
 
-> **Versão:** 1.0.0-draft.1
+> **Versão:** 1.0.0-draft.2
 > **Status:** rascunho para revisão (substitui "Portable Imager" v0.1.5)
 > **Abordagem:** Spec-Driven Development
-> **Plataforma-alvo:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS Lite 64-bit (Debian 13 "trixie") + tela touch em paisagem
+> **Plataforma-alvo:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS Lite 64-bit (Debian 13 "trixie") + tela touch RTK CX101 10,1" 1920×1200 em paisagem (HDMI)
 > **Escopo de uso:** experimental, acadêmico, didático e técnico **não pericial**
 > **Repositório:** https://github.com/devzeroo/FieldImager
 > **Revisão que originou esta versão:** [`docs/review/2026-11-29-revisao-sdd-v0.1.5.md`](review/2026-11-29-revisao-sdd-v0.1.5.md)
@@ -131,13 +131,13 @@ O aviso aparece na tela inicial, no menu "Sobre" e no rodapé de todo relatório
 | Item | Especificação v1.0 | Observação |
 |---|---|---|
 | SBC | Raspberry Pi 5, 16 GB | 4 e 8 GB devem funcionar; 16 GB é a referência de teste. |
-| Fonte | Oficial 27 W USB-C (5,1 V / 5 A) | **Obrigatória para operação normal.** Com fonte menor, o firmware limita as portas USB a 600 mA no total (ver CHK-012). |
+| Fonte | Oficial 27 W USB-C (5,1 V / 5 A) | **Obrigatória para operação normal.** Com fonte menor, o firmware limita as portas USB a 600 mA no total (ver CHK-012). Forçar `usb_max_current_enable=1` sem fonte de 5 A tira esse limite e pode causar quedas de tensão no meio da aquisição. |
 | Refrigeração | Active Cooler oficial ou equivalente | Aquisições longas levam o SoC a throttling sem dissipação ativa. |
-| Armazenamento do sistema | NVMe via HAT M.2 (recomendado) ou microSD A2 de alta resistência, ≥ 32 GB | Logs internos ficam em `/var/lib/fieldimager`. |
+| Armazenamento do sistema | microSD ≥ 32 GB (referência atual: 64 GB) ou NVMe via HAT M.2 | Com microSD, preferir cartão A2 de alta resistência. Logs internos ficam em `/var/lib/fieldimager`. |
 | RTC | RTC interno do Pi 5 + bateria recarregável (ML-2020/ML-2032 oficial) | Sem bateria, a hora se perde sem rede (ver CHK-010). |
-| Tela | Touch capacitiva, paisagem. Referência: 10,1" 1920×1200 | Resolução final a confirmar (§24). A UI escala a partir de 1280×800 lógicos. |
+| Tela | RTK CX101, 10,1", 1920×1200 a ~60 Hz, paisagem, HDMI-A-1 (área ativa ≈ 220×130 mm, ≈ 222 ppi). Touch USB `0416:c168` ("TSTP CTouch"), libinput, matriz identidade | A UI usa 1280×800 lógicos com `QT_SCALE_FACTOR=1.5`. O touch ocupa uma porta USB 2. |
 | Portas externas | 2× USB 3 (azuis) do Pi 5, via extensões curtas até o painel | As duas USB 3 do Pi 5 estão em controladores xHCI diferentes no RP1, o que dá banda total para cada porta. |
-| Portas internas | 2× USB 2 | Podem receber teclado ou leitor de código de barras. Storage nelas é ignorado e mantido RO. |
+| Portas internas | 2× USB 2 | Uma é usada pelo touch da tela. A outra pode receber teclado. Storage nelas é ignorado e mantido RO. |
 
 Painel externo:
 
@@ -151,12 +151,28 @@ Painel externo:
 
 A SOURCE fica à **esquerda** e o TARGET à **direita** no painel. A UI repete essa disposição (§9.1).
 
+### 5.1.1 Inventário do Pi de referência (28/11/2026, leitura sem alterações)
+
+| Item | Medido | Consequência na SDD |
+|---|---|---|
+| Placa | Pi 5 Model B Rev 1.1, 16 GB | Confere com §5.1. |
+| SO | Raspberry Pi OS **com desktop** (labwc + lightdm), Debian 13 trixie, arm64, kernel 6.18 | A v1.0 parte de **Lite** reinstalado. `install.sh` recusa imagem com desktop, salvo `--convert-desktop` (§20.2). |
+| Tela | RTK CX101, HDMI-A-1, 1920×1200 a 61,5 Hz, paisagem | Resolução confirmada; escala 1,5. |
+| Touch | USB `0416:c168` na porta `3-2` (USB 2 do controlador `xhci-hcd.1`) | Touch é HID, não storage; a regra RO não o afeta. Essa porta não pode ser calibrada como SOURCE/TARGET. |
+| Boot | microSD 64 GB, ext4, sem NVMe | microSD é a referência da v1.0. |
+| Energia | `usb_max_current_enable=1` forçado em `config.txt`; 5,04 V, sem throttling no momento | Não prova fonte de 5 A. CHK-012 passa a sinalizar o forçamento (§11, FR-019). |
+| Refrigeração | Sem cooler detectado; 65,9 °C | Cooler obrigatório antes de aquisições longas (CHK-013). |
+| RTC | Funciona, **sem bateria** | Confirmação de data/hora pelo operador em toda sessão (CHK-010) é essencial. |
+| USB | Dois controladores (`xhci-hcd.0`, `xhci-hcd.1`), cada um com um bus USB 2 e um bus USB 3 | Cada conector USB 3 aparece em **dois** caminhos sysfs. A calibração registra os dois (FR-001A). |
+| Pacotes presentes | `udisks2` (ativo), `gvfs`, `ntfs-3g`, `exfatprogs`, `python3` 3.13 | `udisks2` e `gvfs` entram na lista de remoção (já previsto em §12.2). |
+| Pacotes ausentes | `mdadm`, `lvm2`, `ewf-tools`, PySide6, `sg3-utils`, `smartmontools`, `hdparm` | `ewf-tools` e PySide6 serão instalados; os demais continuam proibidos. |
+
 ### 5.2 Software base
 
 | Componente | Escolha v1.0 |
 |---|---|
 | SO | Raspberry Pi OS Lite 64-bit (Debian 13 "trixie"), sem desktop |
-| Kernel | O da distribuição (série 6.12 ou posterior) |
+| Kernel | O da distribuição (referência: 6.18 `rpi-2712`) |
 | Quiosque | `cage` (compositor Wayland de aplicação única) iniciado por unit systemd no `tty1` |
 | Linguagem | Python 3 da distribuição (3.13 no trixie) |
 | UI | PySide6 (Qt 6) com Qt Quick/QML e Qt Virtual Keyboard, pacotes `apt` |
@@ -474,12 +490,14 @@ O sistema deve identificar a mídia na porta física configurada como SOURCE ind
 
 ### FR-001A — Calibração das portas físicas
 
-Assistente no modo admin: (1) "Conecte um pendrive qualquer na porta **SOURCE**" → captura `ID_PATH` e caminho sysfs da porta; (2) idem para **TARGET**; (3) resumo e "Salvar". Resultado em `/etc/fieldimager/device.json` e novo selo do dispositivo.
+Assistente no modo admin: (1) "Conecte um pendrive qualquer na porta **SOURCE**" → captura `ID_PATH` e os caminhos sysfs do conector; (2) idem para **TARGET**; (3) resumo e "Salvar". Resultado em `/etc/fieldimager/device.json` e novo selo do dispositivo.
 
 **Aceite:**
 - exige captura separada das duas portas;
 - recusa o mesmo caminho para as duas funções;
-- recusa porta que não seja USB 3 (velocidade de link `5000` ou mais em `/sys/bus/usb/devices/<porta>/speed`) com aviso, a não ser que o admin confirme;
+- cada conector USB 3 do Pi 5 aparece em dois caminhos: um no bus USB 3 e outro no bus USB 2 do mesmo controlador. A calibração registra **os dois**, usando o link `peer` da porta no sysfs (`.../usbN-portM/peer`) para achar o par, e não precisa que o pendrive seja conectado duas vezes;
+- um dispositivo que enumera pelo caminho USB 2 de um conector calibrado continua sendo reconhecido como aquela porta, com aviso de velocidade reduzida (`PORT_LINK_USB2`);
+- recusa conector sem par USB 3 (portas só USB 2, como a do touch) com aviso, a não ser que o admin confirme;
 - associação preservada após reboot;
 - toda alteração gera `PORTS_CALIBRATED` com valores anteriores e novos, e exige PIN admin;
 - o pendrive de calibração é tratado como SOURCE (RO) durante a captura.
@@ -491,8 +509,22 @@ Formato de `device.json`:
   "schema": 1,
   "calibrated_at": "2026-12-02T10:14:03-03:00",
   "ports": {
-    "SOURCE": {"id_path": "platform-xhci-hcd.0-usb-0:1:1.0", "sysfs_port": "/sys/devices/platform/axi/1000120000.pcie/1f00200000.usb/xhci-hcd.0/usb2/2-1"},
-    "TARGET": {"id_path": "platform-xhci-hcd.1-usb-0:1:1.0", "sysfs_port": "/sys/devices/platform/axi/1000120000.pcie/1f00300000.usb/xhci-hcd.1/usb4/4-1"}
+    "SOURCE": {
+      "controller": "xhci-hcd.0",
+      "id_path": "platform-xhci-hcd.0-usb-0:1:1.0",
+      "sysfs_ports": {
+        "usb3": "/sys/devices/platform/axi/1000120000.pcie/1f00200000.usb/xhci-hcd.0/usb2/2-1",
+        "usb2": "/sys/devices/platform/axi/1000120000.pcie/1f00200000.usb/xhci-hcd.0/usb1/1-1"
+      }
+    },
+    "TARGET": {
+      "controller": "xhci-hcd.1",
+      "id_path": "platform-xhci-hcd.1-usb-0:1:1.0",
+      "sysfs_ports": {
+        "usb3": "/sys/devices/platform/axi/1000120000.pcie/1f00300000.usb/xhci-hcd.1/usb4/4-1",
+        "usb2": "/sys/devices/platform/axi/1000120000.pcie/1f00300000.usb/xhci-hcd.1/usb3/3-1"
+      }
+    }
   },
   "admin_pin": {"kdf": "scrypt", "n": 32768, "r": 8, "p": 1, "salt": "…", "hash": "…"}
 }
@@ -646,8 +678,8 @@ O pre-check executa as checagens abaixo. **Bloqueante** impede seguir; **aviso**
 | CHK-009 | Armazenamento interno gravável com ≥ 1 GiB livre para logs | bloqueante |
 | CHK-010 | RTC presente; data ≥ data de build da release; operador confirma data/hora | bloqueante (confirmação) |
 | CHK-011 | `ewfacquirestream` e `ewfverify` presentes e na versão do manifesto | bloqueante para E01 |
-| CHK-012 | Fonte com 5 A detectada (limite USB de 1,6 A) e sem subtensão (`get_throttled`) | aviso |
-| CHK-013 | Temperatura do SoC < 70 °C e sem throttling ativo | aviso |
+| CHK-012 | Fonte com 5 A detectada pelo firmware e sem subtensão (`get_throttled`). Se `usb_max_current_enable=1` estiver forçado em `config.txt` sem fonte de 5 A detectada, o aviso diz isso explicitamente | aviso |
+| CHK-013 | Temperatura do SoC < 70 °C, sem throttling ativo e ventoinha do Active Cooler detectada (`cooling_fan`) | aviso |
 | CHK-014 | Modo desenvolvimento (build não assinada) | aviso permanente |
 
 ### FR-020 — Monitoramento de saúde
@@ -1058,7 +1090,7 @@ sudo reboot
 
 O que o `install.sh` faz (idempotente; aborta no primeiro erro com mensagem clara):
 
-1. Confere hardware (`/proc/device-tree/model` contém "Raspberry Pi 5"), SO (trixie, arm64) e que está numa tag (ou `--dev`).
+1. Confere hardware (`/proc/device-tree/model` contém "Raspberry Pi 5"), SO (trixie, arm64) e que está numa tag (ou `--dev`). Se detectar imagem com desktop (`lightdm` ou `labwc` instalados), para e recomenda reinstalar o Raspberry Pi OS Lite; com `--convert-desktop`, desabilita `lightdm`, define `multi-user.target` como padrão e remove `udisks2`, `gvfs*` e o automount do `pcmanfm`.
 2. Verifica `release/manifest.sig` da tag com `keys/release-pubkey.pem` (recusa sem assinatura, salvo `--dev`).
 3. `apt install` de `system/packages.txt`; `apt purge` de `system/forbidden-packages.txt`.
 4. Cria usuário `fieldimager` (sem senha, sem shell de login, fora de `disk`/`sudo`) e grupo `fieldimager`.
@@ -1172,11 +1204,11 @@ Cada ADR terá arquivo próprio em `docs/adr/`. Resumo:
 
 ## 24. Questões em aberto
 
-- [ ] Modelo e resolução da tela instalada (padrão: 10,1" 1920×1200 paisagem).
-- [ ] Confirmar Raspberry Pi OS Lite 64-bit (trixie) + `cage`.
-- [ ] Armazenamento do sistema: NVMe ou SD.
-- [ ] Fonte oficial 27 W e Active Cooler disponíveis no kit.
-- [ ] Bateria do RTC (modelo recarregável ou não).
+- [x] Tela: RTK CX101 10,1" 1920×1200 paisagem, HDMI, touch USB (medido em 28/11).
+- [ ] Confirmar Raspberry Pi OS Lite 64-bit (trixie) + `cage`. Hoje o Pi roda a versão com desktop; a proposta é reinstalar Lite.
+- [x] Armazenamento do sistema: microSD 64 GB (NVMe opcional no futuro).
+- [ ] Fonte oficial 27 W (o `config.txt` força `usb_max_current_enable=1`, o que não comprova 5 A) e Active Cooler (não detectado; 65,9 °C).
+- [ ] Bateria do RTC: hoje ausente. Comprar? (modelo recarregável oficial)
 - [ ] Executar a calibração no Pi real e registrar aqui os valores de `ID_PATH`/sysfs.
 - [ ] Validar nomes exatos dos pacotes no trixie (`system/packages.txt`).
 - [ ] Validar flags do `ewfacquirestream` da versão do trixie (§14.4).
@@ -1213,6 +1245,7 @@ Cada ADR terá arquivo próprio em `docs/adr/`. Resumo:
 
 | Versão | Data | Alteração |
 |---|---|---|
+| 1.0.0-draft.2 | 2026-11-29 | Inventário do Pi real (§5.1.1): tela RTK CX101 confirmada, touch numa USB 2, boot em microSD, kernel 6.18, desktop instalado (`install.sh --convert-desktop`), calibração com os dois caminhos sysfs de cada conector USB 3 (FR-001A), CHK-012 sinaliza `usb_max_current_enable` forçado, CHK-013 detecta o cooler. |
 | 1.0.0-draft.1 | 2026-11-29 | Produto renomeado para **FieldImager**. Plataforma trocada para Raspberry Pi 5 + Raspberry Pi OS Lite (ADR-006). Revisão completa ([revisão](review/2026-11-29-revisao-sdd-v0.1.5.md)): modelo de ameaça; separação daemon/UI (ADR-007); mecanismo udev concreto e endurecimento (módulo `sg`, mdadm, LVM, udisks2); identidade de dispositivo; TARGET só em arquivo, exFAT/ext4, espaço, ejeção; pipeline de leitura própria (ADR-008); verificação definida; setores ilegíveis; canonicalização e ancoragem do log; catálogo de eventos; baseline + selo (ADR-010); pre-check com energia, temperatura e relógio; máquina de estados com tabela de transições; contrato das telas e redesenho visual; protocolo UI↔daemon; estrutura do repositório; instalação e atualização por git; modo simulação; plano de testes e marcos. |
 | 0.1.5 | 2026-09-14 | (Portable Imager) Identidade física das portas USB via `ID_PATH`/sysfs, calibração, validação no boot, `USB_TOPOLOGY_MISMATCH`. |
 | 0.1.4 | 2026-09-14 | Software Integrity Service: SHA-256, Ed25519, chave privada externa, pre-check via systemd. |
