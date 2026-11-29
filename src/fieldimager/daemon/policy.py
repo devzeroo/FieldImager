@@ -127,6 +127,10 @@ def evaluate_target(
         if labeled:  # otherwise the label instruction already names exFAT and ext4
             fix.append("Reformat it as exFAT or ext4.")
         events.append(("TARGET_FS_UNSUPPORTED", {"fs": fs}))
+    if volume is not None and volume.dirty:
+        checks.append(Check("TGT_CLEAN", "File system clean", FAIL, "not cleanly unmounted"))
+        fix.append("Check and repair it on another computer: it was not safely removed.")
+        events.append(("TARGET_FS_DIRTY", {"partition": volume.name, "fs": fs}))
 
     if free_bytes >= need:
         checks.append(Check("TGT_SPACE", "Free space", OK, f"{human(free_bytes)} free"))
@@ -152,7 +156,8 @@ def evaluate_target(
 
 
 def _whole(device: DeviceInfo) -> Partition:
-    return Partition(device.node.rsplit("/", 1)[-1], device.size_bytes, device.fs, device.label)
+    name = device.node.rsplit("/", 1)[-1]
+    return Partition(name, device.size_bytes, device.fs, device.label, device.dirty)
 
 
 def human(n: int) -> str:

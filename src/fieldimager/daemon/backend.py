@@ -1,8 +1,9 @@
 """What the Session Controller needs from the machine (SDD 6.1).
 
 ``Backend`` is the boundary between the daemon's logic and the hardware. The
-simulated backend (``fieldimager.sim``) implements it in M1; the real one,
-built on ``devices``, ``protection`` and ``imaging``, arrives in M2 and M3.
+simulated backend (``fieldimager.sim``) and the device backend
+(``fieldimager.daemon.hardware``, built on ``devices``, ``protection`` and
+``imaging``) both implement it.
 A backend only reports facts and performs actions; every decision (is this
 TARGET acceptable, is this a violation) is made by ``policy`` and the
 controller, so both backends share it.
@@ -44,6 +45,12 @@ class AcquisitionPlan:
     block_size: int
     bad_sector_limit: int
     segment_bytes: int
+    # E01 header fields (FR-008); validated by policy.apply_options.
+    case: str = ""
+    evidence: str = ""
+    examiner: str = ""
+    description: str = ""
+    notes: str = ""
 
 
 @dataclass
@@ -65,6 +72,8 @@ class ReadResult:
     bad_ranges: tuple[tuple[int, int], ...] = ()
     segments: int = 1
     command: tuple[str, ...] = ()
+    tool_output: tuple[str, ...] = ()  # last lines of ewfacquirestream (E01_TOOL_OUTPUT)
+    tool_exit: int | None = None
 
 
 @dataclass(frozen=True)

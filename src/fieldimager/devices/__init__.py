@@ -1,4 +1,1 @@
-"""udev enumeration, USB topology, device identity and port calibration (M2).
-
-Placeholder: implemented in a later milestone (SDD section 25).
-"""
+"""udev/sysfs enumeration, USB topology, device identity and port calibration (SDD 12.4, FR-001)."""

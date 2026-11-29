@@ -1,0 +1,5 @@
+# FieldImager kiosk session (cage on tty1, user fieldimager, no password).
+auth     required pam_permit.so
+account  required pam_unix.so
+session  required pam_unix.so
+session  required pam_systemd.so

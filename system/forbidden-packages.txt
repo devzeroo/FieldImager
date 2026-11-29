@@ -1,0 +1,12 @@
+# Packages that must not be active on a FieldImager (SDD 12.2, CHK-004, CHK-005).
+# Format: package [unit ...]. A listed package is purged; when purging it would remove
+# desktop packages, its units are masked instead and CHK-005 checks they stay masked.
+# A package listed without units must be removed.
+mdadm             mdmonitor.service mdcheck_start.timer mdcheck_continue.timer
+lvm2              lvm2-monitor.service lvm2-lvmpolld.socket
+multipath-tools   multipathd.service multipathd.socket
+fwupd             fwupd.service fwupd-refresh.timer
+smartmontools     smartmontools.service smartd.service
+bcache-tools
+packagekit        packagekit.service
+udisks2           udisks2.service

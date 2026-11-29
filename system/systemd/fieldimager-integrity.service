@@ -1,0 +1,14 @@
+[Unit]
+Description=FieldImager software integrity check (SDD 16.4)
+DefaultDependencies=no
+After=local-fs.target systemd-tmpfiles-setup.service
+Before=fieldimagerd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/opt/fieldimager/lib PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B -m fieldimager.integrity.service check
+
+[Install]
+WantedBy=multi-user.target

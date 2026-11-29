@@ -1,0 +1,4 @@
+#!/bin/sh
+# FieldImager administration (PIN, desktop maintenance mode, status). See SDD 20.
+export PYTHONPATH=/opt/fieldimager/lib PYTHONDONTWRITEBYTECODE=1
+exec /usr/bin/python3 -B -m fieldimager.tools.admin "$@"
