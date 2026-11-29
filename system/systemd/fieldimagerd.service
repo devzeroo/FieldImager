@@ -1,0 +1,17 @@
+[Unit]
+Description=FieldImager daemon (SDD 6.1)
+Requires=fieldimager-integrity.service
+After=fieldimager-integrity.service systemd-udevd.service local-fs.target
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=/opt/fieldimager/lib PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -B -m fieldimager.daemon
+Restart=on-failure
+RestartSec=2
+# The daemon needs to see every mount and to mount the TARGET: no private mount namespace.
+PrivateMounts=no
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

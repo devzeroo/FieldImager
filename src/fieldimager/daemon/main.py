@@ -1,7 +1,7 @@
 """``fieldimagerd``: the FieldImager daemon (SDD 6.1).
 
 fieldimagerd --sim sim/scenarios/happy_path.toml      # simulation, as a normal user
-fieldimagerd                                          # on the device (M2+)
+fieldimagerd                                          # on the device, as root (systemd)
 """
 
 from __future__ import annotations
@@ -17,12 +17,13 @@ import signal
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from fieldimager import __version__
 from fieldimager.core.clock import SystemClock
 from fieldimager.core.config import DEFAULT_PATH, Config, load_config
 from fieldimager.core.errors import ConfigError
-from fieldimager.core.paths import default_socket
+from fieldimager.core.paths import HostPaths, default_socket
 from fieldimager.core.pin import hash_pin
 from fieldimager.daemon.controller import Controller
 from fieldimager.daemon.server import Server
@@ -77,21 +78,35 @@ def main(argv: Sequence[str] | None = None) -> int:
 async def run(args: argparse.Namespace) -> int:
     sim = args.sim is not None
     config = _config(args.config, sim)
-    if not sim:
-        print(
-            "fieldimagerd: the hardware backend arrives in milestone M2; use --sim", file=sys.stderr
-        )
-        return 2
-
-    from fieldimager.sim.backend import SimBackend
-    from fieldimager.sim.scenario import load_scenario
-
-    scenario = load_scenario(Path(args.sim))
-    state_dir = args.state_dir or Path.home() / ".local" / "state" / "fieldimager-sim"
-    backend = SimBackend(scenario, state_dir / "sim")
     allowed = {os.getuid(), 0, *args.allow_uid}
     with contextlib.suppress(KeyError):
         allowed.add(pwd.getpwnam("fieldimager").pw_uid)
+
+    if sim:
+        from fieldimager.sim.backend import SimBackend
+        from fieldimager.sim.scenario import load_scenario
+
+        scenario = load_scenario(Path(args.sim))
+        state_dir = args.state_dir or Path.home() / ".local" / "state" / "fieldimager-sim"
+        backend: Any = SimBackend(scenario, state_dir / "sim")
+        pin_hash: str | None = hash_pin(scenario.admin_pin)
+        sim_backend: Any = backend
+        log.info("simulation %r", scenario.name)
+    else:
+        if os.geteuid() != 0:
+            print(
+                "fieldimagerd: the device backend must run as root (or use --sim)", file=sys.stderr
+            )
+            return 2
+        from fieldimager.daemon.hardware import HardwareBackend
+
+        paths = HostPaths()
+        state_dir = args.state_dir or paths.var
+        backend = HardwareBackend(paths, config)
+        pin_hash = backend.pin_hash()
+        sim_backend = None
+        if pin_hash is None:
+            log.warning("no admin PIN set: run 'sudo fieldimager-admin set-pin'")
 
     server = Server(args.socket or default_socket(sim), allowed)
     controller = Controller(
@@ -99,13 +114,13 @@ async def run(args: argparse.Namespace) -> int:
         config,
         SystemClock(),
         state_dir,
-        pin_hash=hash_pin(scenario.admin_pin),
-        sim=backend,
+        pin_hash=pin_hash,
+        sim=sim_backend,
         publish=server.broadcast,
     )
     server.controller = controller
     await server.start()
-    log.info("simulation %r, socket %s, state %s", scenario.name, server.path, state_dir)
+    log.info("backend %s, socket %s, state %s", backend.name, server.path, state_dir)
     await controller.start()
 
     stop = asyncio.Event()
@@ -120,10 +135,12 @@ async def run(args: argparse.Namespace) -> int:
 
 
 def _config(path: Path | None, sim: bool) -> Config:
+    """``--config``, else the simulation defaults, else ``/etc/fieldimager/fieldimager.toml``.
+
+    On the device a missing or invalid file stops the daemon (fail closed).
+    """
     if path is not None:
         return load_config(path)
-    if DEFAULT_PATH.exists() and not sim:
-        return load_config(DEFAULT_PATH)
     if sim:
         return sim_config()
     return load_config(DEFAULT_PATH)

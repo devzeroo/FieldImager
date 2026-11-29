@@ -1,0 +1,4 @@
+#!/bin/sh
+# Verify a FieldImager audit log (SDD 15, FR-023).
+export PYTHONPATH=/opt/fieldimager/lib PYTHONDONTWRITEBYTECODE=1
+exec /usr/bin/python3 -B -m fieldimager.tools.verify_log "$@"

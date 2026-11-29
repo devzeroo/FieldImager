@@ -328,7 +328,7 @@ def test_anchor_without_final_hash_is_an_error(closed_log):
 @pytest.mark.skipif(shutil.which("sha256sum") is None, reason="needs GNU sha256sum")
 def test_anchor_is_accepted_by_sha256sum(closed_log):
     result = subprocess.run(
-        ["sha256sum", "--strict", "-c", "audit_log.sha256"],  # noqa: S607
+        ["sha256sum", "--strict", "-c", "audit_log.sha256"],
         cwd=closed_log.parent,
         capture_output=True,
         text=True,

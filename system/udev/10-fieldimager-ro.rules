@@ -1,0 +1,7 @@
+# FieldImager (SDD 12.1): every sd* block device with a USB parent starts read-only.
+# SUBSYSTEMS=="usb" walks the parents, because ID_BUS only exists after 60-persistent-storage.
+# The daemon applies BLKROSET again when it sees the device and only ever makes the
+# authorized TARGET partition writable. This file is covered by the release manifest.
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd*", SUBSYSTEMS=="usb", \
+  RUN+="/usr/sbin/blockdev --setro $devnode", \
+  ENV{UDISKS_IGNORE}="1", ENV{UDISKS_AUTO}="0", ENV{FIELDIMAGER_RO}="1"
