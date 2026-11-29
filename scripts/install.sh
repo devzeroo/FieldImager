@@ -32,6 +32,10 @@ die() { echo "install.sh: $*" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$*"; }
 installed_py() { PYTHONPATH="$LIB" PYTHONDONTWRITEBYTECODE=1 python3 -B -m "$@"; }
 repo_py() { PYTHONPATH="$REPO/src" PYTHONDONTWRITEBYTECODE=1 python3 -B -m "$@"; }
+# The clone belongs to the user who made it, but this script runs as root. An interactive
+# sudo passes SUDO_UID, which git accepts; the touch-screen update runs from systemd with
+# none, and git then refuses the clone as "dubious ownership". Trust this one clone.
+repo_git() { git -c safe.directory="$REPO" -C "$REPO" "$@"; }
 listed() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$1"; }
 
 [ "$(id -u)" -eq 0 ] || die "run it with sudo"
@@ -45,11 +49,11 @@ model="$(tr -d '\0' </proc/device-tree/model 2>/dev/null || true)"
 [ "${VERSION_CODENAME:-}" = "trixie" ] || die "needs Raspberry Pi OS trixie (found ${VERSION_CODENAME:-unknown})"
 [ "$(dpkg --print-architecture)" = "arm64" ] || die "needs the 64-bit OS (arm64)"
 if [ "$DEV" -eq 0 ]; then
-  TAG="$(git -C "$REPO" describe --exact-match --tags 2>/dev/null)" \
-    || die "not on a release tag: 'git checkout vX.Y.Z' first, or use --dev"
+  TAG="$(repo_git describe --exact-match --tags)" \
+    || die "not on a release tag: 'git checkout vX.Y.Z' first, or use --dev (git error above)"
   echo "   release $TAG"
 else
-  echo "   DEV build of $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo 'unknown commit')"
+  echo "   DEV build of $(repo_git rev-parse --short HEAD 2>/dev/null || echo 'unknown commit')"
 fi
 echo "   $model, $PRETTY_NAME"
 

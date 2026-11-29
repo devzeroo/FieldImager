@@ -509,7 +509,7 @@ class FakeSystem:
             {"ssid": "Lab-5G", "signal": 82, "security": "WPA2", "in_use": False},
             {"ssid": "Guest", "signal": 40, "security": "", "in_use": False},
         ]
-        self.tags = ["v1.0.0", "v1.0.1", "v1.0.2"]
+        self.tags = ["v1.0.0", "v1.0.1", "v1.0.2", "v1.0.3"]
         self.update_target = ""
 
     def clock_info(self) -> dict[str, Any]:

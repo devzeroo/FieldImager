@@ -55,6 +55,8 @@ The private key is written without a passphrase: keep it in a folder only you ca
 
 `install.sh` refuses a checkout whose files do not match the signed manifest.
 
+Releases 1.0.0 and 1.0.1 cannot be installed from the touch screen: their installer could not read the clone when started by the screen update (which runs as root without `sudo`), and stopped with "not on a release tag". Install those from a shell with `sudo fieldimager-update vX.Y.Z`. From 1.0.2 on, the touch screen works, also on a device that runs 1.0.0 or 1.0.1, because the update runs the installer of the release it installs.
+
 ## What changes on a release build
 
 - The top bar shows **Trusted** instead of Dev build; reports and logs no longer say `DEV`.
