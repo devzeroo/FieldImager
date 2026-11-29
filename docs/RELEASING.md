@@ -13,7 +13,7 @@ Losing the private key means devices cannot take new releases until each one is 
 
 ## Once: create the key pair
 
-On the maintainer workstation, with Python 3.11+ and a checkout of the repository (no other packages are needed):
+On the maintainer workstation, with Python 3.11+, the `cryptography` package (`pip install cryptography`; on Debian `python3-cryptography`) and a checkout of the repository:
 
 ```bash
 PYTHONPATH=src python3 -m fieldimager.tools.release keygen --out ~/fieldimager-keys
@@ -25,7 +25,7 @@ Windows PowerShell:
 $env:PYTHONPATH = "src"; python -m fieldimager.tools.release keygen --out $HOME\fieldimager-keys
 ```
 
-Copy `release-private.pem` to the offline backup. Copy `release-pubkey.pem` to `keys/` and commit it.
+The private key is written without a passphrase: keep it in a folder only you can read, and copy it to an encrypted offline backup. Copy `release-pubkey.pem` to `keys/` and commit it.
 
 ## Each release
 
