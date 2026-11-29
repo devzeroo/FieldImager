@@ -166,3 +166,12 @@ As respostas mudam partes da SDD. Onde não houver resposta, a SDD v1.0 segue a 
 5. **Fonte e refrigeração:** o kit tem a fonte oficial de 27 W e o Active Cooler? (padrão: exigidos, com aviso se ausentes)
 6. **Filesystems do TARGET:** exFAT e ext4 bastam? (padrão: sim)
 7. **Licença do repositório:** alguma preferência (MIT, Apache-2.0, GPL-3.0)? O `libewf` é LGPL, o que não restringe a escolha porque ele é chamado como processo externo. (padrão: deixar sem licença até decidir)
+
+### Respostas (29/11/2026)
+
+- Tela: RTK CX101 10,1" 1920×1200 (medido no aparelho).
+- Sistema: manter o Raspberry Pi OS com desktop já instalado, convertido para quiosque.
+- Idioma: inglês por padrão, pt-BR opcional.
+- Armazenamento: microSD 64 GB (medido).
+- Fonte: ligada, modelo não informado. Ventoinha será instalada depois. Ambos ficam como riscos registrados (SDD §4.5).
+- Filesystems do TARGET e licença: sem resposta; a SDD segue o padrão (exFAT/ext4; sem licença por enquanto).
