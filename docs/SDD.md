@@ -1,6 +1,6 @@
 # FieldImager — Software Design Document (SDD)
 
-> **Version:** 1.0.0-draft.4
+> **Version:** 1.0.0-draft.5
 > **Status:** draft for review (supersedes "Portable Imager" v0.1.5)
 > **Approach:** Spec-Driven Development
 > **Target platform:** Raspberry Pi 5 (16 GB) + Raspberry Pi OS 64-bit (Debian 13 "trixie", the desktop image already installed, run in kiosk mode) + RTK CX101 10.1" 1920×1200 touch display in landscape (HDMI)
@@ -27,7 +27,7 @@
 The device has two external USB 3 ports, labeled on the enclosure:
 
 - **SOURCE**: always read-only.
-- **TARGET**: receives the image. Writing is enabled only when the media is on the physical port calibrated as TARGET, **and** it has exactly one exFAT or ext4 partition labeled **`DestinoForenseRW`**, **and** it passes every other check.
+- **TARGET**: receives the image. Writing is enabled only when the media is on the physical port calibrated as TARGET, **and** it has exactly one exFAT or ext4 partition labeled **`TargetMedia`**, **and** it passes every other check.
 
 FieldImager produces **RAW** (`.dd`) and **E01** images (through `ewfacquirestream`), computes **SHA-256** (MD5 optional), verifies the written image, and writes a **hash-chained audit log** and a **session report**. Before any operation it verifies its own **signed software baseline (Ed25519)**.
 
@@ -42,7 +42,7 @@ FieldImager does **not** replace a hardware write blocker and does **not** claim
 | P-1 | Fail-closed | When in doubt, do not write. Any identification, verification or policy failure ends in RO and a block. |
 | P-2 | Identity by physical port | SOURCE/TARGET are defined by the calibrated USB topology (`ID_PATH` + sysfs path), never by `/dev/sdX`. |
 | P-3 | RO by default | Every USB storage device starts RO in the kernel. Only the validated TARGET gets RW, individually. |
-| P-4 | Label as a second barrier | `DestinoForenseRW` never authorizes on its own. On SOURCE it is ignored. |
+| P-4 | Label as a second barrier | `TargetMedia` never authorizes on its own. On SOURCE it is ignored. |
 | P-5 | No automount, no formatting | The system never mounts the SOURCE and never formats or labels any media. |
 | P-6 | Privilege separation | The UI has no privileges. A small, auditable root daemon owns devices, state and acquisition. |
 | P-7 | Continuous, anchored auditing | Every relevant event goes to a SHA-256-chained JSONL log whose final hash is anchored in the report and on screen. |
@@ -96,7 +96,7 @@ FieldImager does **not** replace a hardware write blocker and does **not** claim
 |---|---|
 | Accidental writes to the SOURCE by the operating system (automount, RAID/LVM assembly, fsck, journal replay) | Kernel RO through udev, packages removed, services masked, SOURCE never mounted. |
 | SOURCE/TARGET swapped by operator error | Identity by calibrated physical port + mandatory TARGET label. |
-| Writing to the wrong media on TARGET | `DestinoForenseRW` label + TARGET port + identity distinct from SOURCE. |
+| Writing to the wrong media on TARGET | `TargetMedia` label + TARGET port + identity distinct from SOURCE. |
 | Accidental or non-root modification of software files | Signed SHA-256 baseline + root-owned `0644/0755` files + device seal. |
 | Modification, removal or reordering of log events | Hash chain + anchoring of the final hash. |
 
@@ -106,7 +106,7 @@ FieldImager does **not** replace a hardware write blocker and does **not** claim
 - Commands sent straight to the USB/SATA controller by bridge firmware, or through `SG_IO` by a root process outside the appliance. The `sg` module is blocked, but root can load it.
 - Internal behavior of the source device (wear leveling, internal SSD TRIM, firmware).
 - Hidden areas (HPA/DCO) behind USB-SATA bridges.
-- A forged `DestinoForenseRW` label: it guards against mistakes, it is not a cryptographic identity.
+- A forged `TargetMedia` label: it guards against mistakes, it is not a cryptographic identity.
 
 ### 4.3 Known limitations
 
@@ -270,7 +270,7 @@ Default `fieldimager.toml`:
 
 ```toml
 [target]
-authorized_label = "DestinoForenseRW"
+authorized_label = "TargetMedia"
 allowed_filesystems = ["exfat", "ext4"]
 min_free_margin_mib = 64
 
@@ -429,7 +429,7 @@ The reference redesign is [`docs/ui/mockups.html`](ui/mockups.html). Principles:
 
 ### 9.4 Copy
 
-- Messages say **what happened and what to do**. E.g. "The target does not have the DestinoForenseRW label. Format and label the media on another computer and plug it in again."
+- Messages say **what happened and what to do**. E.g. "The target does not have the TargetMedia label. Format and label the media on another computer and plug it in again."
 - The UI is written in English (source strings). The pt-BR translation lives in a Qt file (`.ts`) and is selected in `fieldimager.toml` or in the admin menu. The PDF report follows the UI language.
 - Event codes, states and CHK IDs appear in monospace in the details, always in English, to match the log.
 
@@ -574,7 +574,9 @@ The TARGET must be on the calibrated TARGET port and have an identity (§12.4) d
 
 ### FR-006 — TARGET validation by label
 
-The TARGET must have **exactly one** partition (or a file system without a partition table) whose label equals `authorized_label` byte for byte (default `DestinoForenseRW`), read by `blkid` without mounting.
+The TARGET must have **exactly one** partition (or a file system without a partition table) whose label equals `authorized_label` byte for byte (default `TargetMedia`), read by `blkid` without mounting.
+
+The label must fit every allowed file system: exFAT stores at most 11 characters and ext4 at most 16 bytes. The configuration loader rejects a label that could never be written to an allowed file system (the v0.1.5 label `DestinoForenseRW` has 16 characters and cannot exist on exFAT).
 
 **Acceptance:** without the right label, the TARGET stays RO and the UI shows the reason and how to fix it. Two or more partitions with the label are also rejected.
 
@@ -704,6 +706,12 @@ After `EJECTED`, `ABORTED`, `ACQUISITION_ERROR` or an acknowledged fault, "New s
 ### FR-022 — Simulation mode
 
 With `FIELDIMAGER_SIM=1`, the daemon uses `fieldimager.sim`: simulated ports, devices (image files as SOURCE, a directory as TARGET), power, temperature and clock, with scriptable scenarios (`sim/scenarios/*.toml`: insertion, removal, RO loss, unreadable sector, wrong label). The UI does not know it is simulated, except for a "SIMULATION" banner.
+
+### FR-023 — Chained audit log
+
+Every session writes `audit_log.jsonl` as described in §15: one canonical JSON event per line, linked by a SHA-256 chain, opened by `SESSION_OPENED` and closed by `SESSION_CLOSED`, with the final hash anchored in `audit_log.sha256` (§15.3). Unknown event names are refused. If the log cannot be written, the session stops (no acquisition without an audit trail).
+
+**Acceptance:** `fieldimager-verify-log` reports `VERIFIED` (exit 0) for an untouched closed log, `INVALID` (exit 1) when any line is changed, removed, reordered or inserted, or the end is cut off and the anchor or the noted hash no longer matches, and `INCOMPLETE` (exit 3) when the chain is intact but the end is not anchored.
 
 ---
 
@@ -871,6 +879,18 @@ To detect truncation, the hash of the last event (`SESSION_CLOSED`) is:
 2. printed in the PDF report;
 3. shown on S7 in groups of 4 characters, with the first 16 highlighted for note-taking;
 4. kept in the session's internal copy.
+
+`audit_log.sha256` keeps the `sha256sum` format, so `sha256sum -c audit_log.sha256` works on any machine (the `#` lines are comments):
+
+```text
+# FieldImager audit anchor v1
+# session 01JE5K…
+# events 1234
+# final_hash c1d79f2c…
+3b0c4429…  audit_log.jsonl
+```
+
+`fieldimager-verify-log` uses the anchor next to the log by default, and `--expect-final <hex>` checks the prefix noted from S7. Exit codes: `0` VERIFIED, `1` INVALID, `2` usage or read error, `3` INCOMPLETE (chain intact, end not anchored or session not closed).
 
 ### 15.4 Event catalog (v1.0)
 
@@ -1149,8 +1169,8 @@ sudo apt install python3-pyside6.qtquick qml6-module-qtquick-controls …   # or
 ### 21.2 Mandatory cases (inherited and new)
 
 - Plug in SOURCE / TARGET; swap ports; TARGET before SOURCE.
-- The same stick labeled `DestinoForenseRW` on SOURCE: stays RO and is SOURCE.
-- TARGET without label, different label (`destinoforenserw`, with a space), two partitions with the label, FAT32, NTFS, dirty file system, no space.
+- The same stick labeled `TargetMedia` on SOURCE: stays RO and is SOURCE.
+- TARGET without label, different label (`targetmedia`, with a space), two partitions with the label, FAT32, NTFS, dirty file system, no space.
 - Unplug SOURCE before and during acquisition; unplug TARGET during.
 - Mount the SOURCE manually during acquisition → `SESSION_COMPROMISED`.
 - Manual `blockdev --setrw` on the SOURCE during acquisition → `SESSION_COMPROMISED`.
@@ -1183,7 +1203,7 @@ v1.0 is done when, on the reference Pi 5:
 5. SOURCE and TARGET are recognized by physical port, after a reboot and in any order;
 6. the SOURCE stays `ro=1` (disk and partitions) throughout the normal flow;
 7. any protection violation is detected within ≤ 2 s during acquisition, recorded and shown on X1;
-8. a TARGET without `DestinoForenseRW`, with an unsupported file system or without space stays RO with the reason shown;
+8. a TARGET without `TargetMedia`, with an unsupported file system or without space stays RO with the reason shown;
 9. RAW and E01 images of a 256 GB SSD are created and verified (`VERIFIED`);
 10. speed meets the targets in §14.5;
 11. simulated unreadable sectors are recorded and listed in the report;
@@ -1262,6 +1282,7 @@ Each ADR will have its own file in `docs/adr/`. Summary:
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.0-draft.5 | 2026-11-29 | M0 started. Default TARGET label changed to `TargetMedia` (chosen by Daniel) because exFAT labels hold at most 11 characters (FR-006); added FR-023 (chained audit log) with the exit codes of `fieldimager-verify-log`. |
 | 1.0.0-draft.4 | 2026-11-29 | Whole document translated to English (project rule, ADR-015, NFR-012). Added CHK-015 (desktop maintenance mode), `PORT_LINK_USB2` and `DESKTOP_MODE_ACTIVE` events. |
 | 1.0.0-draft.3 | 2026-11-29 | Daniel's decisions: UI in English by default (pt-BR optional); keep the current Raspberry Pi OS with desktop, converted to kiosk (`udisks2`/`gvfs` masked when they cannot be removed); hardware risks recorded in §4.5 (power, cooler, RTC, desktop). |
 | 1.0.0-draft.2 | 2026-11-29 | Real Pi inventory (§5.1.1): RTK CX101 display confirmed, touch on a USB 2 port, microSD boot, kernel 6.18, desktop installed, calibration with both sysfs paths of each USB 3 connector (FR-001A), CHK-012 flags forced `usb_max_current_enable`, CHK-013 detects the cooler. |
