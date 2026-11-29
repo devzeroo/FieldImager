@@ -30,6 +30,7 @@ from fieldimager.daemon.backend import (
     ReadResult,
     VerifyResult,
 )
+from fieldimager.daemon.system import FakeSystem
 from fieldimager.sim.scenario import Scenario, SimDevice
 
 OK, WARN, FAIL = CheckStatus.OK, CheckStatus.WARN, CheckStatus.FAIL
@@ -59,6 +60,7 @@ class SimBackend:
         self.time_scale = scenario.time_scale
         self.nominal_read_bps = scenario.read_rate_mbps * 1e6
         self.nominal_verify_bps = scenario.verify_rate_mbps * 1e6
+        self.system = FakeSystem()
 
     # -- simulation controls (sim_* commands and scenario steps) -------------------
 

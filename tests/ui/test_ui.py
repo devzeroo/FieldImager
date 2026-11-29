@@ -44,6 +44,8 @@ EXPECTED = {
     "x3-not-calibrated": "TopologyScreen",
     "pin-pad": "TopologyScreen",
     "a1-admin": "AdminScreen",
+    "a1-network": "AdminScreen",
+    "clock-dialog": "TopologyScreen",
     "a1-calibration": "AdminScreen",
     "x3-topology": "TopologyScreen",
 }
@@ -227,6 +229,26 @@ def test_calibration_says_to_tap_capture_and_names_ports_by_role(shots):
         assert any("then tap Capture TARGET" in t for t in texts)
         # The reference Pi has no panel: ports are named by role, never by side.
         assert not any("panel" in t or "left" in t or "right" in t for t in texts)
+    finally:
+        w.close()
+
+
+@pytest.mark.req("FR-024")
+def test_the_top_bar_shows_the_zone_and_the_clock_opens_the_dialog(shots):
+    snap = dict(next(s for s in shots if s.name == "x3-not-calibrated").snap)
+    snap["clock"] = {"timezone": "Asia/Kolkata", "offset_s": 19800, "label": "GMT+5:30"}
+    w = _Window(snap)
+    try:
+        zone = w.window.findChild(QQuickItem, "topClockZone")
+        assert zone.property("text") == "GMT+5:30" and zone.isVisible()
+        QTest.mouseClick(
+            w.window,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            w.center("topClock"),
+        )
+        w.wait(0.1)
+        assert [c for c, _ in w.client.sent] == ["clock_zones"]
     finally:
         w.close()
 

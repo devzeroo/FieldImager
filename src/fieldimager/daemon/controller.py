@@ -63,9 +63,30 @@ from fieldimager.daemon.machine import (
     Machine,
     Trigger,
 )
+from fieldimager.daemon.system import (
+    RELEASE_TAG,
+    SystemActionError,
+    SystemControl,
+    UpdateInfo,
+    offset_label,
+    parse_local,
+    zones,
+)
 from fieldimager.report.session import write_report
 
 log = logging.getLogger("fieldimagerd")
+
+#: States where the date, time and time zone may change: no session in progress (FR-024).
+CLOCK_STATES = frozenset(
+    {
+        State.PRECHECK,
+        State.WAIT_SOURCE,
+        State.NOT_CALIBRATED,
+        State.TOPOLOGY_MISMATCH,
+        State.ADMIN,
+        State.EJECTED,
+    }
+)
 
 
 def host_info() -> dict[str, str]:
@@ -188,6 +209,10 @@ class Controller:
         self.admin: dict[str, Any] = {"logged_in": False, "calibration": None, "error": ""}
         self.tail: deque[dict[str, Any]] = deque(maxlen=TAIL)
         self.pin = PinGuard(pin_hash) if pin_hash else None
+        self.system: SystemControl | None = getattr(backend, "system", None)
+        self.wifi: dict[str, Any] | None = None  # admin Wi-Fi panel (FR-025)
+        self.update: dict[str, Any] | None = None  # admin update panel (FR-026)
+        self._update_info: UpdateInfo | None = None
         self._lock = asyncio.Lock()
         self._tasks: list[asyncio.Task[Any]] = []
         self._acq_task: asyncio.Task[Any] | None = None
@@ -239,6 +264,13 @@ class Controller:
             "calibrate_capture": (frozenset({S.ADMIN}), self.cmd_calibrate_capture),
             "calibrate_save": (frozenset({S.ADMIN}), self.cmd_calibrate_save),
             "calibrate_cancel": (frozenset({S.ADMIN}), self.cmd_calibrate_cancel),
+            "clock_zones": (None, self.cmd_clock_zones),
+            "set_clock": (CLOCK_STATES, self.cmd_set_clock),
+            "wifi_scan": (frozenset({S.ADMIN}), self.cmd_wifi_scan),
+            "wifi_connect": (frozenset({S.ADMIN}), self.cmd_wifi_connect),
+            "wifi_off": (frozenset({S.ADMIN}), self.cmd_wifi_off),
+            "update_check": (frozenset({S.ADMIN}), self.cmd_update_check),
+            "update_start": (frozenset({S.ADMIN}), self.cmd_update_start),
             "shutdown": (frozenset({S.WAIT_SOURCE, S.EJECTED, S.ADMIN}), self.cmd_shutdown),
             "reboot": (frozenset({S.WAIT_SOURCE, S.EJECTED, S.ADMIN}), self.cmd_reboot),
             "sim_plug": (None, self.cmd_sim_plug),
@@ -297,6 +329,7 @@ class Controller:
             {"status": result.status, "version": result.version, "reason": result.reason},
         )
         self._publish("integrity", result.to_dict())
+        await self._wifi_policy("boot")
         if not result.trusted:
             self._emit("INTEGRITY_FAILURE", Severity.CRITICAL, dict(result.details))
             seal = next((c for c in result.checks if c.id == "CHK-002" and c.failed), None)
@@ -440,6 +473,7 @@ class Controller:
             "health": self.health,
             "alert": self.alert,
             "admin": self._admin_data(),
+            "clock": self._clock_data(),
             "sim": self._sim_data(),
         }
 
@@ -509,9 +543,10 @@ class Controller:
             CheckStatus.OK if self.clock_confirmed else CheckStatus.WAIT,
             "confirmed" if self.clock_confirmed else "confirm on screen",
         )
+        extra = (clock_check,) + ((await self._wifi_check(),) if self.system else ())
         self.check_groups = []
         for group in groups:
-            items = group.items + ((clock_check,) if group.id == "hardware" else ())
+            items = group.items + (extra if group.id == "hardware" else ())
             self.check_groups.append(CheckGroup(group.id, group.title, group.icon, items))
         failed = [c for g in self.check_groups for c in g.items if c.failed and c.blocking]
         warned = [c for g in self.check_groups for c in g.items if c.status is CheckStatus.WARN]
@@ -1436,9 +1471,10 @@ class Controller:
 
     def _admin_data(self) -> dict[str, Any]:
         locked = self.pin.locked(self.clock.mono_ns()) if self.pin else 0
-        return {**self.admin, "locked_s": locked}
+        return {**self.admin, "locked_s": locked, "wifi": self.wifi, "update": self.update}
 
-    async def cmd_admin_login(self, pin: str = "") -> dict[str, Any]:
+    def _check_pin(self, pin: str, purpose: str = "admin") -> None:
+        """Raise unless ``pin`` is the admin PIN; failures count toward the lockout."""
         if self.pin is None:
             raise CommandError(ErrorCode.DENIED, "no admin PIN is configured")
         now = self.clock.mono_ns()
@@ -1451,12 +1487,21 @@ class Controller:
             self._emit(
                 "ADMIN_LOGIN_FAILED",
                 Severity.WARNING,
-                {"failures": self.pin.failures, "locked": bool(self.pin.locked(now))},
+                {
+                    "failures": self.pin.failures,
+                    "locked": bool(self.pin.locked(now)),
+                    "purpose": purpose,
+                },
             )
             self._publish("admin", self._admin_data())
             raise CommandError(ErrorCode.DENIED, "wrong PIN", self._admin_data())
+
+    async def cmd_admin_login(self, pin: str = "") -> dict[str, Any]:
+        self._check_pin(pin)
         self._emit("ADMIN_LOGIN")
         self.admin = {"logged_in": True, "calibration": None, "error": ""}
+        self.wifi = self.update = None
+        self._update_info = None
         await self._go(T.ADMIN_LOGIN, "admin login")
         self._publish("admin", self._admin_data())
         return {}
@@ -1464,9 +1509,226 @@ class Controller:
     async def cmd_admin_exit(self) -> dict[str, Any]:
         self._emit("ADMIN_LOGOUT")
         self.admin = {"logged_in": False, "calibration": None, "error": ""}
+        self.wifi = self.update = None
+        self._update_info = None
+        await self._wifi_policy("admin exit")
         self._publish("admin", self._admin_data())
         await self._go(T.ADMIN_EXIT, "admin exit")
         return {}
+
+    # -- clock (FR-024) --------------------------------------------------------------------
+
+    def _clock_data(self) -> dict[str, Any]:
+        if self.system is None:
+            offset = self.clock.now().utcoffset()
+            seconds = int(offset.total_seconds()) if offset else 0
+            return {
+                "timezone": "",
+                "offset_s": seconds,
+                "label": offset_label(seconds),
+                "skew_s": 0,
+            }
+        return self.system.clock_info()
+
+    async def cmd_clock_zones(self) -> dict[str, Any]:
+        return {"zones": zones(), "current": self._clock_data()["timezone"]}
+
+    async def cmd_set_clock(
+        self,
+        pin: str = "",
+        date: str = "",
+        time: str = "",
+        timezone: str = "",
+    ) -> dict[str, Any]:
+        if self.system is None:
+            raise CommandError(ErrorCode.DENIED, "this backend cannot change the clock")
+        if self.state is not S.ADMIN:
+            self._check_pin(pin, "clock")
+        before = self._clock_data()
+        zone = timezone or before["timezone"] or "UTC"
+        when = None
+        if date or time:
+            try:
+                when = parse_local(date, time, zone)
+            except ValueError as exc:
+                raise CommandError(ErrorCode.INVALID_ARGS, str(exc)) from None
+        elif timezone:
+            try:
+                parse_local("2026-01-01", "00:00", zone)
+            except ValueError as exc:
+                raise CommandError(ErrorCode.INVALID_ARGS, str(exc)) from None
+        if when is None and (not timezone or timezone == before["timezone"]):
+            raise CommandError(ErrorCode.INVALID_ARGS, "nothing to change")
+        was = self.clock.now()
+        try:
+            done = await self.system.set_clock(
+                when, timezone if timezone and timezone != before["timezone"] else None
+            )
+        except SystemActionError as exc:
+            raise CommandError(ErrorCode.INTERNAL, str(exc)) from None
+        after = self._clock_data()
+        self._emit(
+            "CLOCK_SET",
+            Severity.WARNING,
+            {
+                "before": format_ts(was),
+                "requested": when.isoformat(timespec="seconds") if when else "",
+                "timezone_before": before["timezone"],
+                "timezone_after": after["timezone"],
+                "offset_after": after["label"],
+                "simulated": self.system.simulated,
+                **{k: v for k, v in done.items() if k == "ntp"},
+            },
+            text=f"clock set ({after['label']})",
+        )
+        self._publish("clock", after)
+        self._publish("checks", self._checks_data())
+        return {"clock": after}
+
+    # -- Wi-Fi in admin mode only (FR-025) ----------------------------------------------------
+
+    @property
+    def _wifi_enforced(self) -> bool:
+        """Release builds keep the radio off outside admin mode; DEV builds leave it alone."""
+        return not (self.integrity is not None and self.integrity.status == "DEV")
+
+    async def _wifi_policy(self, reason: str) -> None:
+        if self.system is None or not self._wifi_enforced:
+            return
+        try:
+            status = await self.system.wifi_status()
+            if status.radio:
+                await self.system.wifi_radio(False)
+                self._emit("WIFI_RADIO", data={"on": False, "reason": reason})
+        except SystemActionError as exc:
+            self._emit(
+                "WIFI_RADIO", Severity.ERROR, {"on": None, "reason": reason, "error": str(exc)}
+            )
+
+    async def _wifi_check(self) -> Check:
+        assert self.system is not None  # noqa: S101 - caller checks
+        try:
+            status = await self.system.wifi_status()
+        except SystemActionError as exc:
+            return Check("CHK-016", "Wi-Fi", CheckStatus.WARN, "unknown", str(exc), False)
+        if not status.radio:
+            return Check("CHK-016", "Wi-Fi", CheckStatus.OK, "off" if status.available else "none")
+        if self._wifi_enforced:
+            return Check(
+                "CHK-016",
+                "Wi-Fi",
+                CheckStatus.FAIL,
+                "on",
+                "Wi-Fi is only allowed in admin mode. Restart the device.",
+            )
+        return Check("CHK-016", "Wi-Fi", CheckStatus.WARN, "on · dev build", blocking=False)
+
+    async def _wifi_publish(self, networks: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        assert self.system is not None  # noqa: S101 - caller checks
+        status = await self.system.wifi_status()
+        self.wifi = {
+            **status.to_dict(),
+            "networks": networks if networks is not None else (self.wifi or {}).get("networks", []),
+        }
+        self._publish("admin", self._admin_data())
+        return self.wifi
+
+    def _need_system(self) -> SystemControl:
+        if self.system is None:
+            raise CommandError(ErrorCode.DENIED, "this backend has no network control")
+        return self.system
+
+    async def cmd_wifi_scan(self) -> dict[str, Any]:
+        system = self._need_system()
+        try:
+            if not (await system.wifi_status()).radio:
+                await system.wifi_radio(True)
+                self._emit("WIFI_RADIO", data={"on": True, "reason": "admin"})
+                await asyncio.sleep(0 if system.simulated else 3)  # let it associate
+            networks = await system.wifi_scan()
+        except SystemActionError as exc:
+            raise CommandError(ErrorCode.INTERNAL, str(exc)) from None
+        return {"wifi": await self._wifi_publish(networks)}
+
+    async def cmd_wifi_connect(
+        self, ssid: str = "", password: str = "", security: str = ""
+    ) -> dict[str, Any]:
+        system = self._need_system()
+        if not ssid or len(ssid) > 32 or len(password) > 63:
+            raise CommandError(ErrorCode.INVALID_ARGS, "SSID of 1 to 32 characters required")
+        if password and len(password) < 8:
+            raise CommandError(ErrorCode.INVALID_ARGS, "The password has at least 8 characters.")
+        try:
+            status = await system.wifi_connect(ssid, password, security)
+        except (SystemActionError, ValueError) as exc:
+            self._emit("WIFI_CONNECTED", Severity.WARNING, {"ssid": ssid, "ok": False})
+            raise CommandError(ErrorCode.INTERNAL, str(exc)) from None
+        # The password is never logged.
+        self._emit("WIFI_CONNECTED", data={"ssid": ssid, "ok": True, "ip": status.ip})
+        return {"wifi": await self._wifi_publish()}
+
+    async def cmd_wifi_off(self) -> dict[str, Any]:
+        system = self._need_system()
+        try:
+            await system.wifi_radio(False)
+        except SystemActionError as exc:
+            raise CommandError(ErrorCode.INTERNAL, str(exc)) from None
+        self._emit("WIFI_RADIO", data={"on": False, "reason": "admin"})
+        return {"wifi": await self._wifi_publish([])}
+
+    # -- software update from admin mode (FR-026) ----------------------------------------------
+
+    async def cmd_update_check(self) -> dict[str, Any]:
+        system = self._need_system()
+        dev = self.integrity is not None and self.integrity.status == "DEV"
+        try:
+            info = await system.update_check(dev)
+        except SystemActionError as exc:
+            info = UpdateInfo(__version__, dev, error=str(exc))
+        self._update_info = info
+        self.update = {**info.to_dict(), "running": False, "lines": []}
+        self._emit(
+            "UPDATE_CHECKED",
+            Severity.WARNING if info.error else Severity.INFO,
+            {"current": info.current, "available": info.available, "error": info.error},
+        )
+        self._publish("admin", self._admin_data())
+        return {"update": self.update}
+
+    async def cmd_update_start(self, target: str = "") -> dict[str, Any]:
+        system = self._need_system()
+        info = self._update_info
+        if info is None or target not in info.available:
+            raise CommandError(ErrorCode.INVALID_ARGS, "check for updates first")
+        if target != "dev" and not RELEASE_TAG.match(target):
+            raise CommandError(ErrorCode.INVALID_ARGS, "not a release tag")
+        if self.update and self.update.get("running"):
+            raise CommandError(ErrorCode.BUSY, "an update is already running")
+        to = f"{info.branch}@{info.remote}" if target == "dev" else target
+        self._emit("UPDATE_STARTED", Severity.WARNING, {"from": info.current, "to": to})
+        try:
+            await system.update_start(target)
+        except SystemActionError as exc:
+            raise CommandError(ErrorCode.INTERNAL, str(exc)) from None
+        self.update = {**(self.update or {}), "running": True, "target": to, "lines": []}
+        self._publish("admin", self._admin_data())
+        self._tasks.append(asyncio.create_task(self._update_watch(system), name="update"))
+        return {"update": self.update}
+
+    async def _update_watch(self, system: SystemControl) -> None:
+        """Show the last lines of the update until it ends (the device then reboots)."""
+        while self.update is not None and self.update.get("running"):
+            await asyncio.sleep(2)
+            try:
+                status = await system.update_status()
+            except SystemActionError:
+                continue
+            if self.update is None:
+                return
+            self.update = {**self.update, "lines": status.get("lines", [])}
+            if status.get("active") not in ("active", "activating"):
+                self.update["running"] = False
+            self._publish("admin", self._admin_data())
 
     async def cmd_calibrate_begin(self) -> dict[str, Any]:
         self.admin["calibration"] = {"step": "SOURCE", "captures": {}}

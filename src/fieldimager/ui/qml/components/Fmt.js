@@ -53,6 +53,22 @@ function fsName(fs) {
     return names[fs] || fs || "no file system"
 }
 
+// Wall time on the device: UTC now plus the daemon's offset and simulated skew (seconds),
+// so the UI never depends on its own process time zone (FR-024).
+function deviceTime(date, clock) {
+    var shift = clock ? (clock.offset_s || 0) + (clock.skew_s || 0) : -date.getTimezoneOffset() * 60
+    return new Date(date.getTime() + shift * 1000)
+}
+function hhmmDevice(date, clock) {
+    function two(x) { return (x < 10 ? "0" : "") + x }
+    var d = deviceTime(date, clock)
+    return two(d.getUTCHours()) + ":" + two(d.getUTCMinutes())
+}
+function ymdDevice(date, clock) {
+    function two(x) { return (x < 10 ? "0" : "") + x }
+    var d = deviceTime(date, clock)
+    return d.getUTCFullYear() + "-" + two(d.getUTCMonth() + 1) + "-" + two(d.getUTCDate())
+}
 function hhmm(date) {
     function two(x) { return (x < 10 ? "0" : "") + x }
     return two(date.getHours()) + ":" + two(date.getMinutes())

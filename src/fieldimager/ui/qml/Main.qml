@@ -53,7 +53,37 @@ Window {
             if (done) pending[id] = done
         }
         function toast(text, tone) { toastBox.show(text, tone) }
-        function openPin() { pinPad.reset(); pinPad.visible = true }
+        function openPin(purpose) {
+            pinPad.purpose = purpose || "admin"
+            pinPad.reset()
+            pinPad.visible = true
+        }
+        // The clock can change while no session is in progress (FR-024).
+        readonly property var clockStates: ["PRECHECK", "WAIT_SOURCE", "NOT_CALIBRATED",
+                                            "TOPOLOGY_MISMATCH", "ADMIN", "EJECTED"]
+        property var clockPending: ({})
+        function openClock() {
+            if (clockStates.indexOf(st) < 0) {
+                toast("The clock can be changed when no acquisition is in progress.", "info")
+                return
+            }
+            call("clock_zones", {}, function (ok, data) { if (ok) clockDialog.open(data.zones) })
+        }
+        function clockDone(ok, data, error) {
+            if (ok) {
+                clockDialog.visible = false
+                pinPad.visible = false
+                toast("Clock updated. The change is in the audit log.", "info")
+            } else if (pinPad.visible) {
+                pinPad.pin = ""
+                var info = error.data || {}
+                if (info.locked_s) pinPad.lockLeft = info.locked_s
+                pinPad.error = error.code === "LOCKED_OUT" ? "" : error.code === "DENIED"
+                               ? "Wrong PIN." : error.message
+            } else {
+                clockDialog.error = error.message || "The clock was not changed."
+            }
+        }
 
         Connections {
             target: win.client
@@ -118,6 +148,8 @@ Window {
             untrusted: app.st === "UNTRUSTED"
             devBuild: app.devBuild && app.st !== "UNTRUSTED"
             health: app.snap.health || null
+            clockInfo: app.snap.clock || null
+            onClockClicked: app.openClock()
             onLogoHeld: if (app.st === "WAIT_SOURCE" || app.st === "NOT_CALIBRATED"
                             || app.st === "TOPOLOGY_MISMATCH") app.openPin()
         }
@@ -202,14 +234,40 @@ Window {
             z: 10
         }
 
+        ClockDialog {
+            id: clockDialog
+            anchors.fill: parent
+            clockInfo: app.snap.clock || null
+            admin: app.st === "ADMIN"
+            onCancel: visible = false
+            onApply: function (args) {
+                if (app.st === "ADMIN") {
+                    var done = function (ok, data, error) { app.clockDone(ok, data, error) }
+                    done.quiet = true
+                    app.call("set_clock", args, done)
+                } else {
+                    app.clockPending = args
+                    app.openPin("clock")
+                }
+            }
+        }
+
         PinPad {
             id: pinPad
             objectName: "pinPad"
+            property string purpose: "admin"
             anchors.fill: parent
             visible: false
             lockedS: app.snap.admin ? app.snap.admin.locked_s || 0 : 0
             onCancel: visible = false
             onSubmit: function (pin) {
+                if (purpose === "clock") {
+                    var args = Object.assign({ pin: pin }, app.clockPending)
+                    var after = function (ok, data, error) { app.clockDone(ok, data, error) }
+                    after.quiet = true
+                    app.call("set_clock", args, after)
+                    return
+                }
                 var done = function (ok, data, error) {
                     if (ok) { pinPad.visible = false; return }
                     pinPad.pin = ""
