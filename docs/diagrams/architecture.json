@@ -1,0 +1,412 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "FieldImager logic on the Raspberry Pi 5",
+  "output": "architecture/fieldimager-architecture.html",
+  "quality_profile": "showcase",
+  "locale": "en",
+  "feedback_links": false
+ },
+ "components": [
+  {
+   "id": "operator",
+   "type": "external",
+   "label": "Operator",
+   "sublabel": "10.1\" touch display",
+   "pos": [
+    20,
+    180
+   ],
+   "size": [
+    110,
+    64
+   ]
+  },
+  {
+   "id": "ui",
+   "type": "frontend",
+   "label": "Touch UI",
+   "sublabel": "PySide6 / QML in cage",
+   "tag": "user fieldimager",
+   "pos": [
+    190,
+    180
+   ],
+   "size": [
+    140,
+    64
+   ]
+  },
+  {
+   "id": "controller",
+   "type": "backend",
+   "label": "Controller",
+   "sublabel": "session state machine",
+   "tag": "fieldimagerd (root)",
+   "explanation": "Owns every decision: it moves the session through its states, asks the policy whether a TARGET is acceptable, starts acquisition and verification, records every step in the audit log and writes the session package at the end.",
+   "pos": [
+    500,
+    180
+   ],
+   "size": [
+    150,
+    364
+   ]
+  },
+  {
+   "id": "policy",
+   "type": "backend",
+   "label": "Policy",
+   "sublabel": "TARGET label, fs, space, dirty",
+   "pos": [
+    500,
+    40
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "integrity",
+   "type": "security",
+   "label": "Integrity service",
+   "sublabel": "manifest + device seal",
+   "tag": "TRUSTED / DEV / UNTRUSTED",
+   "pos": [
+    190,
+    330
+   ],
+   "size": [
+    140,
+    64
+   ]
+  },
+  {
+   "id": "backend",
+   "type": "backend",
+   "label": "Hardware backend",
+   "sublabel": "device I/O for the controller",
+   "pos": [
+    780,
+    180
+   ],
+   "size": [
+    140,
+    364
+   ]
+  },
+  {
+   "id": "devices",
+   "type": "backend",
+   "label": "Device Manager",
+   "sublabel": "sysfs scan, port roles",
+   "pos": [
+    1040,
+    180
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "guard",
+   "type": "security",
+   "label": "SOURCE guard",
+   "sublabel": "ro flags, mounts, holders",
+   "pos": [
+    1040,
+    330
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "targetctl",
+   "type": "backend",
+   "label": "TARGET control",
+   "sublabel": "probe, setrw + mount, eject",
+   "pos": [
+    780,
+    630
+   ],
+   "size": [
+    140,
+    64
+   ]
+  },
+  {
+   "id": "pipeline",
+   "type": "backend",
+   "label": "Imaging pipeline",
+   "sublabel": "reader > SHA-256 > sink",
+   "pos": [
+    1040,
+    480
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "sinks",
+   "type": "backend",
+   "label": "RAW / E01 sinks",
+   "sublabel": ".dd or ewfacquirestream",
+   "pos": [
+    1040,
+    630
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "audit",
+   "type": "database",
+   "label": "Audit log",
+   "sublabel": "hash-chained JSONL, /var/lib",
+   "pos": [
+    190,
+    480
+   ],
+   "size": [
+    140,
+    64
+   ]
+  },
+  {
+   "id": "report",
+   "type": "backend",
+   "label": "Report + export",
+   "sublabel": "PDF, metadata, hashes",
+   "pos": [
+    500,
+    630
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "udev",
+   "type": "security",
+   "label": "udev RO rule",
+   "sublabel": "blockdev --setro on add",
+   "pos": [
+    1300,
+    40
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "source",
+   "type": "external",
+   "label": "SOURCE media",
+   "sublabel": "USB port 1, always RO",
+   "pos": [
+    1300,
+    180
+   ],
+   "size": [
+    150,
+    364
+   ]
+  },
+  {
+   "id": "target",
+   "type": "external",
+   "label": "TARGET media",
+   "sublabel": "exFAT/ext4 \"TargetMedia\"",
+   "pos": [
+    780,
+    780
+   ],
+   "size": [
+    140,
+    64
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "security-group",
+   "label": "fieldimagerd (root)",
+   "wraps": [
+    "controller",
+    "policy",
+    "backend",
+    "devices",
+    "guard",
+    "targetctl",
+    "pipeline",
+    "sinks",
+    "report"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "touch",
+   "from": "operator",
+   "to": "ui",
+   "label": "touch",
+   "variant": "emphasis"
+  },
+  {
+   "id": "commands",
+   "from": "ui",
+   "to": "controller",
+   "label": "JSON over Unix socket",
+   "variant": "emphasis"
+  },
+  {
+   "id": "boot-check",
+   "from": "integrity",
+   "to": "controller",
+   "label": "result at boot",
+   "variant": "security"
+  },
+  {
+   "id": "decide",
+   "from": "controller",
+   "to": "policy",
+   "label": "accept TARGET?"
+  },
+  {
+   "id": "ops",
+   "from": "controller",
+   "to": "backend",
+   "label": "Backend protocol",
+   "variant": "emphasis"
+  },
+  {
+   "id": "scan",
+   "from": "backend",
+   "to": "devices",
+   "label": "present / roles"
+  },
+  {
+   "id": "watch",
+   "from": "backend",
+   "to": "guard",
+   "label": "check every 2 s"
+  },
+  {
+   "id": "mount",
+   "from": "backend",
+   "to": "targetctl",
+   "label": "grant / eject"
+  },
+  {
+   "id": "acquire",
+   "from": "backend",
+   "to": "pipeline",
+   "label": "acquire / verify",
+   "variant": "emphasis"
+  },
+  {
+   "id": "blocks",
+   "from": "pipeline",
+   "to": "sinks",
+   "label": "blocks"
+  },
+  {
+   "id": "events",
+   "from": "controller",
+   "to": "audit",
+   "label": "every event"
+  },
+  {
+   "id": "finish",
+   "from": "controller",
+   "to": "report",
+   "label": "session end"
+  },
+  {
+   "id": "set-ro",
+   "from": "devices",
+   "to": "source",
+   "label": "BLKROSET",
+   "variant": "security"
+  },
+  {
+   "id": "udev-ro",
+   "from": "udev",
+   "to": "source",
+   "label": "setro",
+   "variant": "security"
+  },
+  {
+   "id": "inspect",
+   "from": "guard",
+   "to": "source",
+   "label": "ro, mounts",
+   "variant": "security"
+  },
+  {
+   "id": "read",
+   "from": "pipeline",
+   "to": "source",
+   "label": "O_RDONLY read",
+   "variant": "emphasis"
+  },
+  {
+   "id": "rw",
+   "from": "targetctl",
+   "to": "target",
+   "label": "rw,noexec mount"
+  },
+  {
+   "id": "write-image",
+   "from": "sinks",
+   "to": "target",
+   "label": "image files",
+   "variant": "emphasis"
+  },
+  {
+   "id": "package",
+   "from": "report",
+   "to": "target",
+   "label": "log + PDF"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Fail-closed rules",
+   "items": [
+    "Every USB disk is RO before it is reported",
+    "Only the calibrated TARGET partition is made writable",
+    "A violation during acquisition compromises the session"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Session package",
+   "items": [
+    "Image + SHA-256 (MD5 optional)",
+    "Chained audit log and its anchor",
+    "PDF report, metadata, hashes.txt"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Simulation",
+   "items": [
+    "SimBackend replaces the hardware backend on a PC",
+    "Same controller, policy and UI"
+   ]
+  }
+ ]
+}
