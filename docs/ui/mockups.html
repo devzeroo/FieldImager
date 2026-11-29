@@ -320,7 +320,7 @@ function topbar(cur, o={}){
 const SRC_EMPTY={cls:'empty',t1:'Waiting for source',t2:'left port on the panel',pill:'<span class="pill mute">empty</span>'};
 const TGT_EMPTY={cls:'empty',t1:'Waiting for target',t2:'right port on the panel',pill:'<span class="pill mute">empty</span>'};
 const SRC_RO={t1:'Samsung T7 · 500.1 GB',t2:'/dev/sda · S6WXNS0T123456A',pill:`<span class="pill ok">${I('lock')}READ-ONLY</span>`};
-const TGT_RW={t1:'WD My Passport · 2.0 TB',t2:'exFAT · DestinoForenseRW · 1.82 TB free',pill:`<span class="pill tgt">${I('unlock')}WRITE ENABLED</span>`};
+const TGT_RW={t1:'WD My Passport · 2.0 TB',t2:'exFAT · TargetMedia · 1.82 TB free',pill:`<span class="pill tgt">${I('unlock')}WRITE ENABLED</span>`};
 
 function rail(src, tgt, beat){
   const p=(side,d)=>`<div class="port ${side} ${d.cls||''}">
@@ -441,7 +441,7 @@ const SCREENS = [
   notes:['The screen confirms two things side by side: the source is still protected and the target passed.','Free space is a bar against the required size, so "enough" is visible.','Writing is enabled only on the labeled partition, and the screen says so plainly.'],
   html:()=>`${topbar(3,{clock:'12:52'})}
   <div class="main">
-    <div class="hero"><div class="badge tgt">${I('unlock')}</div><div><h1>Target authorized</h1><p>Writing enabled only on the <span class="mono" style="color:var(--d-text)">DestinoForenseRW</span> partition. The source stays read-only.</p></div></div>
+    <div class="hero"><div class="badge tgt">${I('unlock')}</div><div><h1>Target authorized</h1><p>Writing enabled only on the <span class="mono" style="color:var(--d-text)">TargetMedia</span> partition. The source stays read-only.</p></div></div>
     <div class="row grow">
       <div class="panel col" style="width:440px;gap:0">
         <div class="cap" style="color:var(--source)">${I('lock')}Source still protected</div>
@@ -454,7 +454,7 @@ const SCREENS = [
         <div class="cap" style="color:var(--target)">${I('disk')}Target · WD My Passport 2.0 TB</div>
         ${chk('ok','Detected on TARGET port','port 2')}
         ${chk('ok','Different device from source','serial ≠')}
-        ${chk('ok','Authorization label','DestinoForenseRW')}
+        ${chk('ok','Authorization label','TargetMedia')}
         ${chk('ok','File system','exFAT')}
         ${chk('ok','Mounted for writing','nosuid,nodev,noexec')}
         <div style="padding:12px 0 2px;display:flex;flex-direction:column;gap:8px">
@@ -485,7 +485,7 @@ const SCREENS = [
         <div class="cap">How to fix</div>
         <ol class="ol" style="font-size:17px">
           <li>Use media with at least 500.2 GB free.</li>
-          <li>On another computer, format it as exFAT or ext4 with the label <span class="mono">DestinoForenseRW</span>.</li>
+          <li>On another computer, format it as exFAT or ext4 with the label <span class="mono">TargetMedia</span>.</li>
           <li>Remove this media and plug the prepared one into the TARGET port.</li>
         </ol>
         <p style="margin:0;color:var(--d-muted);font-size:15px">FieldImager never formats or labels media.</p>

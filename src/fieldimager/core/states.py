@@ -1,0 +1,39 @@
+"""Session states (SDD 8.1).
+
+Only the names live here. The transition table and the Session Controller
+belong to ``fieldimager.daemon`` (milestone M1).
+"""
+
+from enum import StrEnum
+
+
+class State(StrEnum):
+    BOOT = "BOOT"
+    UNTRUSTED = "UNTRUSTED"
+    PRECHECK = "PRECHECK"
+    TOPOLOGY_MISMATCH = "TOPOLOGY_MISMATCH"
+    NOT_CALIBRATED = "NOT_CALIBRATED"
+    WAIT_SOURCE = "WAIT_SOURCE"
+    VALIDATE_SOURCE = "VALIDATE_SOURCE"
+    WAIT_TARGET = "WAIT_TARGET"
+    VALIDATE_TARGET = "VALIDATE_TARGET"
+    TARGET_REJECTED = "TARGET_REJECTED"
+    ACQUISITION_OPTIONS = "ACQUISITION_OPTIONS"
+    READY_TO_ACQUIRE = "READY_TO_ACQUIRE"
+    ACQUIRING = "ACQUIRING"
+    VERIFYING = "VERIFYING"
+    FINALIZING = "FINALIZING"
+    COMPLETED = "COMPLETED"
+    EJECTED = "EJECTED"
+    ACQUISITION_ERROR = "ACQUISITION_ERROR"
+    PROTECTION_FAULT = "PROTECTION_FAULT"
+    SESSION_COMPROMISED = "SESSION_COMPROMISED"
+    ABORTED = "ABORTED"
+    ADMIN = "ADMIN"
+
+
+class Port(StrEnum):
+    """Physical port roles (SDD FR-001)."""
+
+    SOURCE = "SOURCE"
+    TARGET = "TARGET"
