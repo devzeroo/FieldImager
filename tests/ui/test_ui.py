@@ -46,6 +46,7 @@ EXPECTED = {
     "pin-pad": "TopologyScreen",
     "a1-admin": "AdminScreen",
     "a1-network": "AdminScreen",
+    "a1-network-scrolled": "AdminScreen",
     "clock-dialog": "TopologyScreen",
     "a1-calibration": "AdminScreen",
     "x3-topology": "TopologyScreen",
@@ -351,5 +352,33 @@ def test_the_repair_button_asks_for_a_second_tap(shots):
                     "Tap again to repair"
                 )
         assert [c for c, _ in w.client.sent] == ["repair_target"]
+    finally:
+        w.close()
+
+
+@pytest.mark.req("NFR-009")
+def test_a_screen_taller_than_the_display_scrolls_with_a_drag(shots):
+    fixed = _Window(next(s for s in shots if s.name == "s1-ready").snap)
+    try:
+        assert fixed.window.findChild(QQuickItem, "screenFlick").property("interactive") is False
+    finally:
+        fixed.close()
+    w = _Window(next(s for s in shots if s.name == "a1-network").snap)
+    try:
+        flick = w.window.findChild(QQuickItem, "screenFlick")
+        assert flick.property("interactive") is True
+        assert flick.property("contentHeight") > flick.property("height") + 300
+        start = w.center("screenFlick")
+        QTest.mousePress(w.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+        for step in range(1, 13):
+            QTest.mouseMove(w.window, QPoint(start.x(), start.y() - 25 * step), 15)
+        QTest.mouseRelease(
+            w.window,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(start.x(), start.y() - 300),
+        )
+        w.wait(0.3)
+        assert flick.property("contentY") > 100
     finally:
         w.close()

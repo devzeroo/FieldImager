@@ -184,11 +184,17 @@ async def calibration_flow(d: Driver, shots: list[Shot]) -> None:
     shots.append(Shot("clock-dialog", d.snap(), {"clock": True}))
     await d.cmd("admin_login", pin=d.scenario.admin_pin)
     shots.append(Shot("a1-admin", d.snap()))
+    nearby = [
+        {"ssid": f"Neighbour-{i:02d}", "signal": 70 - 4 * i, "security": "WPA2", "in_use": False}
+        for i in range(12)
+    ]
+    d.controller.system.networks = d.controller.system.networks + nearby
     await d.cmd("wifi_scan")
     sim_password = "x" * 8  # the simulated network accepts any 8+ characters
     await d.cmd("wifi_connect", ssid="Lab-5G", password=sim_password, security="WPA2")
     await d.cmd("update_check")
     shots.append(Shot("a1-network", d.snap()))
+    shots.append(Shot("a1-network-scrolled", d.snap(), {"scroll": "end"}))
     await d.cmd("calibrate_begin")
     await d.plug("SOURCE", "stick1")
     await d.cmd("calibrate_capture")
@@ -307,6 +313,12 @@ def render(
 
                 dialog = window.findChild(QQuickItem, "clockDialog")
                 QMetaObject.invokeMethod(dialog, "open", Q_ARG("QVariant", zones()))
+            elif key == "scroll":
+                _settle(app, settle)
+                flick = window.findChild(QQuickItem, "screenFlick")
+                if flick is not None:
+                    end = flick.property("contentHeight") - flick.property("height")
+                    flick.setProperty("contentY", max(0.0, end))
             else:
                 item.setProperty(key, value)
         _settle(app, settle)
