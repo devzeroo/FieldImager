@@ -1,21 +1,25 @@
 # FieldImager
 
-Appliance portátil e experimental de aquisição forense (não pericial) baseado em **Raspberry Pi 5**, com interface touch dedicada.
+Experimental, portable digital media acquisition appliance (not for court-grade forensics) built on a **Raspberry Pi 5** with a dedicated touch interface.
 
-- Porta **SOURCE** sempre somente leitura; porta **TARGET** liberada para escrita só com porta física calibrada + label `DestinoForenseRW`.
-- Imagens **RAW** e **E01**, **SHA-256** (MD5 opcional), verificação pós-aquisição.
-- Log de auditoria JSONL encadeado por hash e relatório de sessão.
-- Baseline de software assinada (Ed25519) verificada no boot.
+- **SOURCE** port is always read-only; the **TARGET** port is enabled for writing only on the calibrated physical port and with the `DestinoForenseRW` label.
+- **RAW** and **E01** images, **SHA-256** (MD5 optional), post-acquisition verification.
+- Hash-chained JSONL audit log and session report.
+- Signed software baseline (Ed25519) verified at boot.
 
-> Este dispositivo não é um bloqueador de escrita de hardware certificado.
+> This device is not a certified hardware write blocker.
 
-## Documentação
+## Documentation
 
-- [Especificação (SDD v1.0)](docs/SDD.md)
-- [Revisão da spec v0.1.5](docs/review/2026-11-29-revisao-sdd-v0.1.5.md)
-- [Telas de referência](docs/ui/mockups.html)
-- [Spec original "Portable Imager" v0.1.5](docs/history/Portable_Imager_SDD_v0.1.5.md)
+- [Software Design Document (SDD v1.0)](docs/SDD.md)
+- [Review of spec v0.1.5](docs/review/2026-11-29-review-sdd-v0.1.5.md)
+- [Reference screens](docs/ui/mockups.html)
+- [Original "Portable Imager" spec v0.1.5](docs/history/Portable_Imager_SDD_v0.1.5.md) (archived as received, in Portuguese)
 
 ## Status
 
-Especificação da v1.0 em revisão. Ainda não há código. A instalação no Pi será por `git clone` + `scripts/install.sh` (ver SDD §20).
+The v1.0 specification is under review. There is no code yet. Installation on the Pi will be through `git clone` + `scripts/install.sh` (see SDD §20).
+
+## Language
+
+Everything in this repository (code, comments, docs, commit messages) is written in English. The UI defaults to English, with an optional pt-BR translation.

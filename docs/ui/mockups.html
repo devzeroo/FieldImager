@@ -1,15 +1,15 @@
-<title>FieldImager v1 — Telas</title>
+<title>FieldImager v1 Screens</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: página-galeria escura; à esquerda a lista de telas, à direita a tela do aparelho (1280×800 lógicos) escalada para caber, com notas abaixo.
-   Visual único e escuro por escolha: é a aparência do próprio aparelho. */
+/* Layout: dark gallery page; screen list on the left, the device screen (1280×800 logical px) scaled to fit on the right, notes below.
+   Single dark look by choice: it is the look of the device itself. */
 :root{
   color-scheme: dark;
-  /* página */
+  /* page */
   --bg:#090D11; --fg:#E3EAF0; --muted:#8D9AA6; --line:#1E2933; --panel:#0F161C;
-  /* aparelho */
+  /* device */
   --d-bg:#0B1116; --d-surface:#111A21; --d-surface-2:#17222B; --d-line:#22303C;
   --d-text:#E6EDF2; --d-muted:#93A2AF; --d-dim:#5E6D7A;
   --ok:#3FD49A; --warn:#F2B544; --fault:#FF6B6B;
@@ -58,7 +58,7 @@ nav.screens a:focus-visible,.hold:focus-visible,button:focus-visible{outline:2px
   .bezel{padding:6px;border-radius:12px}
 }
 
-/* ============ tela do aparelho (coordenadas fixas 1280×800) ============ */
+/* ============ device screen (fixed 1280×800 coordinates) ============ */
 .scr{position:absolute;top:0;left:0;width:1280px;height:800px;transform-origin:0 0;transform:scale(var(--s,1));
   background:var(--d-bg);color:var(--d-text);font-family:var(--sans);font-size:17px;line-height:1.35;
   display:grid;grid-template-rows:64px minmax(0,1fr) 88px;overflow:hidden;font-variant-numeric:tabular-nums}
@@ -137,7 +137,7 @@ nav.screens a:focus-visible,.hold:focus-visible,button:focus-visible{outline:2px
 .btn.dis{background:var(--d-surface-2);color:var(--d-dim);cursor:not-allowed}
 .btn.danger{background:transparent;color:var(--fault);box-shadow:inset 0 0 0 2px rgba(255,107,107,.55)}
 
-/* pressionar e segurar */
+/* press and hold */
 .hold{position:relative;overflow:hidden;isolation:isolate}
 .hold::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.18);transform:scaleX(0);transform-origin:left}
 .hold.primary::before{background:rgba(255,255,255,.22)}
@@ -162,12 +162,12 @@ nav.screens a:focus-visible,.hold:focus-visible,button:focus-visible{outline:2px
 .beat.bad .dot{background:var(--fault);animation:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(63,212,154,.55)}70%{box-shadow:0 0 0 10px rgba(63,212,154,0)}100%{box-shadow:0 0 0 0 rgba(63,212,154,0)}}
 
-/* painel físico */
+/* physical panel */
 .panelart{width:100%;height:auto;display:block}
 .blink{animation:blink 1.6s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 
-/* opções */
+/* options */
 .fmt{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .opt{border-radius:14px;padding:16px 18px;background:var(--d-surface-2);box-shadow:inset 0 0 0 1.5px var(--d-line);display:flex;flex-direction:column;gap:6px;min-height:118px}
 .opt.sel{background:var(--action-t);box-shadow:inset 0 0 0 2px var(--action)}
@@ -193,7 +193,7 @@ nav.screens a:focus-visible,.hold:focus-visible,button:focus-visible{outline:2px
 .chip.on{background:var(--action-t);box-shadow:inset 0 0 0 2px var(--action)}
 .fname{font-family:var(--mono);font-size:15px;color:var(--d-text);background:var(--d-bg);border-radius:10px;padding:10px 14px;box-shadow:inset 0 0 0 1px var(--d-line);overflow-wrap:anywhere}
 
-/* aquisição */
+/* acquisition */
 .big{font-size:96px;line-height:.9;font-weight:600;letter-spacing:-.03em}
 .big small{font-size:40px;font-weight:500;color:var(--d-muted);letter-spacing:0}
 .phases{display:flex;gap:10px;font-size:15px}
@@ -219,7 +219,7 @@ nav.screens a:focus-visible,.hold:focus-visible,button:focus-visible{outline:2px
 .hash span:nth-child(-n+4){color:var(--ok)}
 .hash.log span:nth-child(-n+4){color:var(--source)}
 
-/* falha */
+/* fault */
 .scr.faulted{background:#1A0B0D}
 .scr.faulted .top,.scr.faulted .rail{background:#200D10;border-color:#3D1A1F}
 .scr.faulted .panel{background:#230F13;border-color:#45202A}
@@ -272,21 +272,21 @@ nav.screens a:focus-visible,.hold:focus-visible,button:focus-visible{outline:2px
 <div class="wrap">
   <header class="page">
     <div>
-      <h1>FieldImager v1 · redesenho das telas</h1>
-      <p>Referência visual da SDD v1.0 §9. Cada tela está em 1280×800 pixels lógicos, que viram 1920×1200 na tela de 10,1" com escala 1,5. Os botões "segure para…" funcionam: pressione e segure.</p>
+      <h1>FieldImager v1 · screen redesign</h1>
+      <p>Visual reference for SDD v1.0 §9. Each screen is 1280×800 logical pixels, which become 1920×1200 on the 10.1" display at 1.5× scale. The "Hold to…" buttons work: press and hold.</p>
     </div>
-    <div class="legend" aria-label="Significado das cores">
+    <div class="legend" aria-label="Color meanings">
       <span><i style="background:var(--source)"></i>SOURCE</span>
       <span><i style="background:var(--target)"></i>TARGET</span>
-      <span><i style="background:var(--ok)"></i>Aprovado</span>
-      <span><i style="background:var(--warn)"></i>Atenção</span>
-      <span><i style="background:var(--fault)"></i>Bloqueio</span>
-      <span><i style="background:var(--action)"></i>Ação</span>
+      <span><i style="background:var(--ok)"></i>Passed</span>
+      <span><i style="background:var(--warn)"></i>Attention</span>
+      <span><i style="background:var(--fault)"></i>Blocked</span>
+      <span><i style="background:var(--action)"></i>Action</span>
     </div>
   </header>
 
   <div class="layout">
-    <nav class="screens" id="nav" aria-label="Telas"></nav>
+    <nav class="screens" id="nav" aria-label="Screens"></nav>
     <section class="view">
       <div class="bezel"><div class="stage" id="stage"></div></div>
       <div class="notes" id="notes"></div>
@@ -297,7 +297,7 @@ nav.screens a:focus-visible,.hold:focus-visible,button:focus-visible{outline:2px
 <script>
 (function(){
 const I = (n, cls) => `<svg class="ico${cls?' '+cls:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const STEPS = ["Sistema","Origem","Destino","Opções","Aquisição","Fim"];
+const STEPS = ["System","Source","Target","Options","Acquisition","Done"];
 
 function topbar(cur, o={}){
   const steps = STEPS.map((s,i)=>{
@@ -305,10 +305,10 @@ function topbar(cur, o={}){
     if(o.off) c='off';
     return `<div class="step ${c}"><span class="n">${n<cur&&!o.off?I('check'):n}</span>${s}</div>`;
   }).join('');
-  const integ = o.untrusted ? `<span class="it faultc">${I('shieldx')}Não confiável</span>` : `<span class="it okc">${I('shield')}Íntegro</span>`;
+  const integ = o.untrusted ? `<span class="it faultc">${I('shieldx')}Untrusted</span>` : `<span class="it okc">${I('shield')}Trusted</span>`;
   return `<div class="top">
     <div class="brand"><svg aria-hidden="true"><use href="#i-logo"/></svg>FieldImager</div>
-    <div class="steps">${o.admin?`<div class="step cur"><span class="n">${I('gear')}</span>Administração · Calibração das portas</div>`:steps}</div>
+    <div class="steps">${o.admin?`<div class="step cur"><span class="n">${I('gear')}</span>Admin · Port calibration</div>`:steps}</div>
     <div class="sys">
       <span class="it ${o.temp>65?'warnc':''}">${I('temp')}${o.temp||48} °C</span>
       <span class="it okc">${I('bolt')}5 A</span>
@@ -317,20 +317,20 @@ function topbar(cur, o={}){
     </div></div>`;
 }
 
-const SRC_EMPTY={cls:'empty',t1:'Aguardando origem',t2:'porta esquerda do painel',pill:'<span class="pill mute">vazia</span>'};
-const TGT_EMPTY={cls:'empty',t1:'Aguardando destino',t2:'porta direita do painel',pill:'<span class="pill mute">vazia</span>'};
-const SRC_RO={t1:'Samsung T7 · 500,1 GB',t2:'/dev/sda · S6WXNS0T123456A',pill:`<span class="pill ok">${I('lock')}SOMENTE LEITURA</span>`};
-const TGT_RW={t1:'WD My Passport · 2,0 TB',t2:'exFAT · DestinoForenseRW · 1,82 TB livres',pill:`<span class="pill tgt">${I('unlock')}ESCRITA LIBERADA</span>`};
+const SRC_EMPTY={cls:'empty',t1:'Waiting for source',t2:'left port on the panel',pill:'<span class="pill mute">empty</span>'};
+const TGT_EMPTY={cls:'empty',t1:'Waiting for target',t2:'right port on the panel',pill:'<span class="pill mute">empty</span>'};
+const SRC_RO={t1:'Samsung T7 · 500.1 GB',t2:'/dev/sda · S6WXNS0T123456A',pill:`<span class="pill ok">${I('lock')}READ-ONLY</span>`};
+const TGT_RW={t1:'WD My Passport · 2.0 TB',t2:'exFAT · DestinoForenseRW · 1.82 TB free',pill:`<span class="pill tgt">${I('unlock')}WRITE ENABLED</span>`};
 
 function rail(src, tgt, beat){
   const p=(side,d)=>`<div class="port ${side} ${d.cls||''}">
       <span class="ptag ${side}">${side==='src'?'SOURCE':'TARGET'}</span>
       <div class="txt"><span class="t1">${d.t1}</span><span class="t2">${d.t2}</span></div>
       <span class="sp"></span>${d.pill}</div>`;
-  const b = beat||{cls:'off',txt:'Monitoramento ativo<br>nenhuma mídia'};
+  const b = beat||{cls:'off',txt:'Monitoring active<br>no media'};
   return `<div class="rail">${p('src',src)}<div class="beat ${b.cls||''}"><span class="dot"></span>${b.txt}</div>${p('tgt',tgt)}</div>`;
 }
-const BEAT_OK={txt:'Proteção verificada há 1 s<br>auditoria íntegra'};
+const BEAT_OK={txt:'Protection checked 1 s ago<br>audit chain intact'};
 
 function chk(state,label,val){
   const ic = state==='ok'?I('check'):state==='fault'?I('x'):state==='warn'?I('alert'):'';
@@ -341,7 +341,7 @@ function holdBtn(kind,icon,label,sub){
 }
 function panelArt(hi){
   const s = hi==='src', t = hi==='tgt';
-  return `<svg class="panelart" viewBox="0 0 520 190" role="img" aria-label="Painel do aparelho com as portas SOURCE à esquerda e TARGET à direita">
+  return `<svg class="panelart" viewBox="0 0 520 190" role="img" aria-label="Device panel with the SOURCE port on the left and TARGET on the right">
     <rect x="6" y="18" width="508" height="160" rx="18" fill="#141E26" stroke="#2A3A47" stroke-width="2"/>
     <text x="40" y="58" fill="#3CC8DD" font-family="IBM Plex Sans, sans-serif" font-size="17" font-weight="700" letter-spacing="2">SOURCE</text>
     <text x="480" y="58" fill="#A88BFF" font-family="IBM Plex Sans, sans-serif" font-size="17" font-weight="700" letter-spacing="2" text-anchor="end">TARGET</text>
@@ -349,8 +349,8 @@ function panelArt(hi){
     <rect x="58" y="90" width="72" height="16" rx="3" fill="#1D5DB8"/>
     <g ${t?'class="blink"':''}><rect x="366" y="76" width="120" height="44" rx="8" fill="${t?'rgba(168,139,255,.18)':'#0B1116'}" stroke="#A88BFF" stroke-width="${t?3:1.5}"/></g>
     <rect x="390" y="90" width="72" height="16" rx="3" fill="#1D5DB8"/>
-    <text x="40" y="150" fill="#93A2AF" font-family="IBM Plex Sans, sans-serif" font-size="14" letter-spacing="1">SOMENTE LEITURA</text>
-    <text x="480" y="150" fill="#93A2AF" font-family="IBM Plex Sans, sans-serif" font-size="14" letter-spacing="1" text-anchor="end">LEITURA/ESCRITA</text>
+    <text x="40" y="150" fill="#93A2AF" font-family="IBM Plex Sans, sans-serif" font-size="14" letter-spacing="1">READ-ONLY</text>
+    <text x="480" y="150" fill="#93A2AF" font-family="IBM Plex Sans, sans-serif" font-size="14" letter-spacing="1" text-anchor="end">READ/WRITE</text>
     <circle cx="260" cy="98" r="5" fill="#3FD49A"/>
     ${s?'<path d="M94 182 v-52" stroke="#3CC8DD" stroke-width="3" stroke-dasharray="5 6"/>':''}
     ${t?'<path d="M426 182 v-52" stroke="#A88BFF" stroke-width="3" stroke-dasharray="5 6"/>':''}
@@ -362,13 +362,13 @@ function spark(){
   const W=520,H=120,top=8,bot=20, y=x=>top+(H-top-bot)*(1-x/100), dx=W/(v.length-1);
   const pts=v.map((x,i)=>`${(i*dx).toFixed(1)},${y(x).toFixed(1)}`).join(' ');
   const last=v[v.length-1];
-  return `<svg viewBox="0 0 ${W+46} ${H}" width="100%" height="${H}" role="img" aria-label="Velocidade de leitura nos últimos 10 minutos, entre 61 e 71 MB/s">
+  return `<svg viewBox="0 0 ${W+46} ${H}" width="100%" height="${H}" role="img" aria-label="Read speed over the last 10 minutes, between 61 and 71 MB/s">
     <line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="#22303C"/><line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="#22303C"/><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#2C3B48"/>
     <text x="${W+8}" y="${y(100)+4}" fill="#5E6D7A" font-size="12" font-family="IBM Plex Mono, monospace">100</text>
     <text x="${W+8}" y="${y(50)+4}" fill="#5E6D7A" font-size="12" font-family="IBM Plex Mono, monospace">50</text>
     <text x="${W+8}" y="${y(0)+4}" fill="#5E6D7A" font-size="12" font-family="IBM Plex Mono, monospace">0</text>
     <text x="0" y="${H-4}" fill="#5E6D7A" font-size="12" font-family="IBM Plex Mono, monospace">−10 min</text>
-    <text x="${W}" y="${H-4}" fill="#5E6D7A" font-size="12" font-family="IBM Plex Mono, monospace" text-anchor="end">agora</text>
+    <text x="${W}" y="${H-4}" fill="#5E6D7A" font-size="12" font-family="IBM Plex Mono, monospace" text-anchor="end">now</text>
     <polygon points="0,${y(0)} ${pts} ${W},${y(0)}" fill="rgba(77,141,255,.16)"/>
     <polyline points="${pts}" fill="none" stroke="#4D8DFF" stroke-width="2.5" stroke-linejoin="round"/>
     <circle cx="${W}" cy="${y(last)}" r="5" fill="#4D8DFF" stroke="#0B1116" stroke-width="2"/>
@@ -380,227 +380,227 @@ const MD5 = "9e4c21ab7f03d856b1e24c907a3f0d6e";
 const LOGH = "7c1e9a04d2b855f13e60a8c219f74b0d8e2a6c5f90b13d47a6e8c2f1059b7d3a";
 
 const SCREENS = [
-{ id:'precheck', code:'S1', grp:'Fluxo principal', name:'Verificação do sistema', state:['PRECHECK','WAIT_SOURCE'], reqs:['FR-019','CHK-001…014','FR-015'],
-  notes:['As checagens ficam em quatro grupos com o resultado de cada uma à direita. Tocar num grupo abre os detalhes técnicos.','O painel físico desenhado na tela pisca a porta onde o operador deve conectar a mídia agora.','A fonte de 5 A e a temperatura aparecem também na barra superior durante toda a sessão.'],
+{ id:'precheck', code:'S1', grp:'Main flow', name:'System check', state:['PRECHECK','WAIT_SOURCE'], reqs:['FR-019','CHK-001…014','FR-015'],
+  notes:['Checks are grouped in four panels, each result on the right. Tapping a group opens the technical details.','The drawing of the physical panel blinks the port where the operator must plug the media now.','Power supply and temperature also stay in the top bar for the whole session.'],
   html:()=>`${topbar(1)}
   <div class="main">
     <div class="row grow">
       <div class="col" style="width:470px">
-        <div class="hero"><div class="badge ok">${I('shield')}</div><div><h1>Sistema pronto</h1><p>Software íntegro e proteção armada.</p></div></div>
+        <div class="hero"><div class="badge ok">${I('shield')}</div><div><h1>System ready</h1><p>Software verified and protection armed.</p></div></div>
         <div class="panel" style="padding:18px 18px 10px">${panelArt('src')}</div>
-        <p style="margin:0;font-size:22px;line-height:1.35">Conecte a <b style="color:var(--source)">mídia de origem</b> na porta <b style="color:var(--source)">SOURCE</b>, à esquerda do painel.</p>
+        <p style="margin:0;font-size:22px;line-height:1.35">Plug the <b style="color:var(--source)">source media</b> into the <b style="color:var(--source)">SOURCE</b> port, on the left of the panel.</p>
       </div>
       <div class="col grow" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start">
         <div class="panel"><div class="cap">${I('shield')}Software</div>
-          ${chk('ok','Assinatura do manifesto','Ed25519 ✓')}${chk('ok','Arquivos protegidos','214/214')}${chk('ok','Selo do dispositivo','válido')}${chk('ok','Versão','1.0.0')}</div>
-        <div class="panel"><div class="cap">${I('lock')}Proteção USB</div>
-          ${chk('ok','Regra de somente leitura','carregada')}${chk('ok','Montagem automática','ausente')}${chk('ok','Serviços proibidos','0 ativos')}${chk('ok','Módulo sg','bloqueado')}</div>
-        <div class="panel"><div class="cap">${I('usb')}Portas</div>
-          ${chk('ok','Topologia calibrada','confere')}${chk('ok','SOURCE','USB 3 · livre')}${chk('ok','TARGET','USB 3 · livre')}</div>
-        <div class="panel"><div class="cap">${I('cpu')}Hardware e relógio</div>
-          ${chk('ok','Fonte de alimentação','5 A')}${chk('ok','Temperatura','48 °C')}${chk('ok','Data e hora','confirmada')}</div>
+          ${chk('ok','Manifest signature','Ed25519 ✓')}${chk('ok','Protected files','214/214')}${chk('ok','Device seal','valid')}${chk('ok','Version','1.0.0')}</div>
+        <div class="panel"><div class="cap">${I('lock')}USB protection</div>
+          ${chk('ok','Read-only rule','loaded')}${chk('ok','Automount','absent')}${chk('ok','Forbidden services','0 active')}${chk('ok','sg module','blocked')}</div>
+        <div class="panel"><div class="cap">${I('usb')}Ports</div>
+          ${chk('ok','Calibrated topology','matches')}${chk('ok','SOURCE','USB 3 · free')}${chk('ok','TARGET','USB 3 · free')}</div>
+        <div class="panel"><div class="cap">${I('cpu')}Hardware and clock</div>
+          ${chk('ok','Power supply','5 A')}${chk('ok','Temperature','48 °C')}${chk('ok','Date and time','confirmed')}</div>
       </div>
     </div>
-    <div class="actions"><span class="hint">${I('clock')}02/12/2026 12:48, confirmado pelo operador</span><span class="hint">Aguardando a origem…</span></div>
+    <div class="actions"><span class="hint">${I('clock')}2026-12-02 12:48, confirmed by operator</span><span class="hint">Waiting for the source…</span></div>
   </div>
   ${rail(SRC_EMPTY,TGT_EMPTY)}`},
 
-{ id:'origem', code:'S2', grp:'Fluxo principal', name:'Origem validada', state:['VALIDATE_SOURCE','WAIT_TARGET'], reqs:['FR-001','FR-002','FR-004','SR-002'],
-  notes:['O resultado principal fica numa faixa só: "Origem protegida · somente leitura". O detalhe vem abaixo.','A flag RO é conferida no disco e em cada partição, e o filesystem é lido sem montar.','O nó /dev/sda aparece marcado como transitório, porque a identidade é a porta física.'],
+{ id:'source', code:'S2', grp:'Main flow', name:'Source validated', state:['VALIDATE_SOURCE','WAIT_TARGET'], reqs:['FR-001','FR-002','FR-004','SR-002'],
+  notes:['The main result is one line: "Source protected · read-only". Details come below.','The RO flag is checked on the disk and on every partition, and the filesystem is read without mounting.','The /dev/sda node is labeled transient, because identity comes from the physical port.'],
   html:()=>`${topbar(2,{clock:'12:51'})}
   <div class="main">
-    <div class="hero"><div class="badge src">${I('lock')}</div><div><h1>Origem protegida</h1><p>Somente leitura no disco e em todas as partições. Agora conecte o <b style="color:var(--target)">destino</b> na porta <b style="color:var(--target)">TARGET</b>, à direita.</p></div></div>
+    <div class="hero"><div class="badge src">${I('lock')}</div><div><h1>Source protected</h1><p>Read-only on the disk and on every partition. Now plug the <b style="color:var(--target)">target</b> into the <b style="color:var(--target)">TARGET</b> port, on the right.</p></div></div>
     <div class="row grow">
       <div class="panel col" style="width:600px;gap:12px">
-        <div class="cap">${I('disk')}Dispositivo na porta SOURCE</div>
+        <div class="cap">${I('disk')}Device on the SOURCE port</div>
         <div style="font-size:24px;font-weight:600">Samsung Portable SSD T7</div>
         <dl class="kv">
-          <dt>Capacidade</dt><dd>500,1 GB <span style="color:var(--d-muted)">· 976.773.168 setores × 512 B</span></dd>
-          <dt>Número de série</dt><dd class="mono">S6WXNS0T123456A</dd>
-          <dt>Conexão</dt><dd>USB 3.2 Gen 2 · UAS · 5 Gbps</dd>
-          <dt>Porta física</dt><dd class="mono">platform-xhci-hcd.0-usb-0:1:1.0</dd>
-          <dt>Nó (transitório)</dt><dd class="mono">/dev/sda</dd>
-          <dt>Partições</dt><dd>sda1 · NTFS · "Dados" · 500,1 GB <span style="color:var(--d-muted)">(lido sem montar)</span></dd>
+          <dt>Capacity</dt><dd>500.1 GB <span style="color:var(--d-muted)">· 976,773,168 sectors × 512 B</span></dd>
+          <dt>Serial number</dt><dd class="mono">S6WXNS0T123456A</dd>
+          <dt>Connection</dt><dd>USB 3.2 Gen 2 · UAS · 5 Gbps</dd>
+          <dt>Physical port</dt><dd class="mono">platform-xhci-hcd.0-usb-0:1:1.0</dd>
+          <dt>Node (transient)</dt><dd class="mono">/dev/sda</dd>
+          <dt>Partitions</dt><dd>sda1 · NTFS · "Data" · 500.1 GB <span style="color:var(--d-muted)">(read without mounting)</span></dd>
         </dl>
       </div>
       <div class="panel col grow" style="gap:0">
-        <div class="cap">${I('shield')}Checagens</div>
-        ${chk('ok','Detectado na porta SOURCE','porta 1')}
-        ${chk('ok','Flag RO do kernel · disco','ro = 1')}
-        ${chk('ok','Flag RO do kernel · partições','1/1')}
-        ${chk('ok','Não montado','mountinfo ✓')}
-        ${chk('ok','Nenhum holder (dm, md, loop)','0')}
-        ${chk('ok','Identidade registrada','evento #31')}
+        <div class="cap">${I('shield')}Checks</div>
+        ${chk('ok','Detected on SOURCE port','port 1')}
+        ${chk('ok','Kernel RO flag · disk','ro = 1')}
+        ${chk('ok','Kernel RO flag · partitions','1/1')}
+        ${chk('ok','Not mounted','mountinfo ✓')}
+        ${chk('ok','No holders (dm, md, loop)','0')}
+        ${chk('ok','Identity recorded','event #31')}
       </div>
     </div>
-    <div class="actions"><button class="btn ghost" type="button">${I('back')}Voltar</button><span class="hint">Aguardando o destino…</span></div>
+    <div class="actions"><button class="btn ghost" type="button">${I('back')}Back</button><span class="hint">Waiting for the target…</span></div>
   </div>
   ${rail(SRC_RO,TGT_EMPTY,BEAT_OK)}`},
 
-{ id:'destino', code:'S3', grp:'Fluxo principal', name:'Destino validado', state:['VALIDATE_TARGET'], reqs:['FR-005','FR-006','FR-006A…C','SR-004A','SR-006'],
-  notes:['A tela confirma duas coisas lado a lado: a origem continua protegida e o destino passou.','O espaço livre aparece como barra contra o necessário, para que "suficiente" seja visível.','A escrita é liberada só na partição com o label, e isso é dito com todas as letras.'],
+{ id:'target', code:'S3', grp:'Main flow', name:'Target validated', state:['VALIDATE_TARGET'], reqs:['FR-005','FR-006','FR-006A…C','SR-004A','SR-006'],
+  notes:['The screen confirms two things side by side: the source is still protected and the target passed.','Free space is a bar against the required size, so "enough" is visible.','Writing is enabled only on the labeled partition, and the screen says so plainly.'],
   html:()=>`${topbar(3,{clock:'12:52'})}
   <div class="main">
-    <div class="hero"><div class="badge tgt">${I('unlock')}</div><div><h1>Destino autorizado</h1><p>Escrita liberada apenas na partição <span class="mono" style="color:var(--d-text)">DestinoForenseRW</span>. A origem continua em somente leitura.</p></div></div>
+    <div class="hero"><div class="badge tgt">${I('unlock')}</div><div><h1>Target authorized</h1><p>Writing enabled only on the <span class="mono" style="color:var(--d-text)">DestinoForenseRW</span> partition. The source stays read-only.</p></div></div>
     <div class="row grow">
       <div class="panel col" style="width:440px;gap:0">
-        <div class="cap" style="color:var(--source)">${I('lock')}Origem continua protegida</div>
-        ${chk('ok','Ainda na porta SOURCE','')}
-        ${chk('ok','ro = 1 · disco e partições','')}
-        ${chk('ok','Não montada','')}
-        ${chk('ok','Identidade inalterada','')}
+        <div class="cap" style="color:var(--source)">${I('lock')}Source still protected</div>
+        ${chk('ok','Still on SOURCE port','')}
+        ${chk('ok','ro = 1 · disk and partitions','')}
+        ${chk('ok','Not mounted','')}
+        ${chk('ok','Identity unchanged','')}
       </div>
       <div class="panel col grow" style="gap:0">
-        <div class="cap" style="color:var(--target)">${I('disk')}Destino · WD My Passport 2,0 TB</div>
-        ${chk('ok','Detectado na porta TARGET','porta 2')}
-        ${chk('ok','Dispositivo diferente da origem','serial ≠')}
-        ${chk('ok','Label de autorização','DestinoForenseRW')}
-        ${chk('ok','Sistema de arquivos','exFAT')}
-        ${chk('ok','Montado para escrita','nosuid,nodev,noexec')}
+        <div class="cap" style="color:var(--target)">${I('disk')}Target · WD My Passport 2.0 TB</div>
+        ${chk('ok','Detected on TARGET port','port 2')}
+        ${chk('ok','Different device from source','serial ≠')}
+        ${chk('ok','Authorization label','DestinoForenseRW')}
+        ${chk('ok','File system','exFAT')}
+        ${chk('ok','Mounted for writing','nosuid,nodev,noexec')}
         <div style="padding:12px 0 2px;display:flex;flex-direction:column;gap:8px">
-          <div style="display:flex;justify-content:space-between;font-size:16px"><span>Espaço livre</span><span class="mono" style="color:var(--d-muted)">necessário 500,2 GB · livre 1,82 TB</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:16px"><span>Free space</span><span class="mono" style="color:var(--d-muted)">required 500.2 GB · free 1.82 TB</span></div>
           <div class="bar" style="height:14px"><i style="width:100%;background:var(--d-line)"></i><i style="width:27.5%;background:var(--target)"></i></div>
         </div>
       </div>
     </div>
-    <div class="actions"><button class="btn ghost" type="button">${I('back')}Voltar</button><button class="btn primary" type="button">Continuar para opções${I('arrow')}</button></div>
+    <div class="actions"><button class="btn ghost" type="button">${I('back')}Back</button><button class="btn primary" type="button">Continue to options${I('arrow')}</button></div>
   </div>
   ${rail(SRC_RO,TGT_RW,BEAT_OK)}`},
 
-{ id:'destino-recusado', code:'S3', grp:'Fluxo principal', name:'Destino recusado', state:['TARGET_REJECTED'], reqs:['FR-006','FR-006B','SR-004B'],
-  notes:['A recusa diz o que foi encontrado, o que era esperado e como corrigir.','Não existe botão para "formatar aqui": a preparação da mídia é sempre externa (SR-004B).','O cartão do TARGET no trilho fica vermelho e mostra que a mídia continua em somente leitura.'],
+{ id:'target-rejected', code:'S3', grp:'Main flow', name:'Target rejected', state:['TARGET_REJECTED'], reqs:['FR-006','FR-006B','SR-004B'],
+  notes:['The rejection says what was found, what was expected and how to fix it.','There is no "format here" button: media preparation is always external (SR-004B).','The TARGET card in the port rail turns red and shows the media is still read-only.'],
   html:()=>`${topbar(3,{clock:'12:52'})}
   <div class="main">
-    <div class="hero"><div class="badge fault">${I('x')}</div><div><h1>Este destino não pode receber a imagem</h1><p>A mídia continua em <b>somente leitura</b>. Nada foi gravado nela.</p></div></div>
+    <div class="hero"><div class="badge fault">${I('x')}</div><div><h1>This target cannot receive the image</h1><p>The media stays <b>read-only</b>. Nothing was written to it.</p></div></div>
     <div class="row grow">
       <div class="panel col grow" style="gap:0">
-        <div class="cap" style="color:var(--target)">${I('disk')}Destino · SanDisk Ultra 64 GB</div>
-        ${chk('ok','Detectado na porta TARGET','porta 2')}
-        ${chk('ok','Dispositivo diferente da origem','serial ≠')}
-        ${chk('fault','Label de autorização','encontrado: BACKUP_2024')}
-        ${chk('fault','Sistema de arquivos','FAT32 não suportado')}
-        ${chk('fault','Espaço livre','58,9 GB < 500,2 GB')}
+        <div class="cap" style="color:var(--target)">${I('disk')}Target · SanDisk Ultra 64 GB</div>
+        ${chk('ok','Detected on TARGET port','port 2')}
+        ${chk('ok','Different device from source','serial ≠')}
+        ${chk('fault','Authorization label','found: BACKUP_2024')}
+        ${chk('fault','File system','FAT32 not supported')}
+        ${chk('fault','Free space','58.9 GB < 500.2 GB')}
       </div>
       <div class="panel col" style="width:480px;gap:12px;background:var(--d-surface-2)">
-        <div class="cap">Como resolver</div>
+        <div class="cap">How to fix</div>
         <ol class="ol" style="font-size:17px">
-          <li>Use uma mídia com pelo menos 500,2 GB livres.</li>
-          <li>Em outro computador, formate em exFAT ou ext4 com o label <span class="mono">DestinoForenseRW</span>.</li>
-          <li>Remova esta mídia e conecte a preparada na porta TARGET.</li>
+          <li>Use media with at least 500.2 GB free.</li>
+          <li>On another computer, format it as exFAT or ext4 with the label <span class="mono">DestinoForenseRW</span>.</li>
+          <li>Remove this media and plug the prepared one into the TARGET port.</li>
         </ol>
-        <p style="margin:0;color:var(--d-muted);font-size:15px">O FieldImager não formata nem rotula mídias.</p>
+        <p style="margin:0;color:var(--d-muted);font-size:15px">FieldImager never formats or labels media.</p>
       </div>
     </div>
-    <div class="actions"><button class="btn ghost" type="button">${I('back')}Voltar</button><button class="btn dis" type="button" disabled>Continuar para opções${I('arrow')}</button></div>
+    <div class="actions"><button class="btn ghost" type="button">${I('back')}Back</button><button class="btn dis" type="button" disabled>Continue to options${I('arrow')}</button></div>
   </div>
-  ${rail(SRC_RO,{cls:'fault',t1:'SanDisk Ultra · 64 GB',t2:'vfat · BACKUP_2024',pill:`<span class="pill fault">${I('lock')}RECUSADO · RO</span>`},BEAT_OK)}`},
+  ${rail(SRC_RO,{cls:'fault',t1:'SanDisk Ultra · 64 GB',t2:'vfat · BACKUP_2024',pill:`<span class="pill fault">${I('lock')}REJECTED · RO</span>`},BEAT_OK)}`},
 
-{ id:'opcoes', code:'S4', grp:'Fluxo principal', name:'Opções de aquisição', state:['ACQUISITION_OPTIONS'], reqs:['FR-007','FR-008','FR-009','§9.5'],
-  notes:['Formato em dois cartões grandes, com o efeito de cada um escrito em uma linha.','SHA-256 aparece travado em "ligado"; só o MD5 é opcional.','Para digitar pouco: operadores salvos viram chips e o nome do arquivo é gerado. O teclado virtual pt-BR sobe ao tocar num campo.'],
+{ id:'options', code:'S4', grp:'Main flow', name:'Acquisition options', state:['ACQUISITION_OPTIONS'], reqs:['FR-007','FR-008','FR-009','§9.5'],
+  notes:['Format as two large cards, each with its effect in one line.','SHA-256 is locked on; only MD5 is optional.','Less typing: saved operators are chips and the file name is generated. The on-screen keyboard opens when a field is tapped.'],
   html:()=>`${topbar(4,{clock:'12:53'})}
   <div class="main" style="gap:16px">
     <div class="row grow">
       <div class="col" style="width:560px">
-        <div class="cap">Formato da imagem</div>
+        <div class="cap">Image format</div>
         <div class="fmt">
-          <div class="opt"><div class="h">RAW <span class="radio"></span></div><p>Cópia bit a bit (.dd), sem compressão. A opção mais rápida.</p></div>
-          <div class="opt sel"><div class="h">E01 <span class="radio"></span></div><p>EnCase 6 com compressão e dados do caso. Segmentos de 2 GiB.</p></div>
+          <div class="opt"><div class="h">RAW <span class="radio"></span></div><p>Bit-for-bit copy (.dd), no compression. The fastest option.</p></div>
+          <div class="opt sel"><div class="h">E01 <span class="radio"></span></div><p>EnCase 6 with compression and case metadata. 2 GiB segments.</p></div>
         </div>
-        <div class="cap" style="margin-top:6px">Compressão E01</div>
-        <div class="seg"><span>Nenhuma</span><span class="on">Rápida</span><span>Máxima</span></div>
+        <div class="cap" style="margin-top:6px">E01 compression</div>
+        <div class="seg"><span>None</span><span class="on">Fast</span><span>Best</span></div>
         <div class="panel" style="padding:6px 18px">
-          <div class="tgl"><span>SHA-256 <span style="color:var(--d-muted);font-size:14px">· sempre calculado</span></span><span class="sw lock"></span></div>
-          <div class="tgl" style="border-top:1px solid var(--d-line)"><span>MD5 adicional <span style="color:var(--d-muted);font-size:14px">· compatibilidade</span></span><span class="sw on"></span></div>
-          <div class="tgl" style="border-top:1px solid var(--d-line)"><span>Verificar imagem ao final</span><span class="sw lock"></span></div>
+          <div class="tgl"><span>SHA-256 <span style="color:var(--d-muted);font-size:14px">· always computed</span></span><span class="sw lock"></span></div>
+          <div class="tgl" style="border-top:1px solid var(--d-line)"><span>Additional MD5 <span style="color:var(--d-muted);font-size:14px">· compatibility</span></span><span class="sw on"></span></div>
+          <div class="tgl" style="border-top:1px solid var(--d-line)"><span>Verify image when done</span><span class="sw lock"></span></div>
         </div>
       </div>
       <div class="col grow">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-          <div class="field"><label for="f-caso">Caso</label><div class="input" id="f-caso">2026-0412</div></div>
-          <div class="field"><label for="f-ev">Evidência</label><div class="input focus" id="f-ev">EV-03<span class="caret"></span></div></div>
+          <div class="field"><label for="f-caso">Case</label><div class="input" id="f-caso">2026-0412</div></div>
+          <div class="field"><label for="f-ev">Evidence</label><div class="input focus" id="f-ev">EV-03<span class="caret"></span></div></div>
         </div>
-        <div class="field"><label>Operador</label>
-          <div class="chips"><span class="chip on">${I('check')}D. Oliveira</span><span class="chip">M. Souza</span><span class="chip">R. Lima</span><span class="chip">${I('plus')}Outro</span></div></div>
-        <div class="field"><label for="f-desc">Descrição</label><div class="input" id="f-desc">SSD externo apreendido no laboratório 2</div></div>
-        <div class="field"><label for="f-notas">Notas</label><div class="input" id="f-notas" style="color:var(--d-dim)">Opcional</div></div>
-        <div class="field"><label>Nome do arquivo (gerado)</label><div class="fname">2026-0412_EV-03_20261202-125355.E01</div></div>
+        <div class="field"><label>Operator</label>
+          <div class="chips"><span class="chip on">${I('check')}D. Oliveira</span><span class="chip">M. Souza</span><span class="chip">R. Lima</span><span class="chip">${I('plus')}Other</span></div></div>
+        <div class="field"><label for="f-desc">Description</label><div class="input" id="f-desc">External SSD seized in lab 2</div></div>
+        <div class="field"><label for="f-notas">Notes</label><div class="input" id="f-notas" style="color:var(--d-dim)">Optional</div></div>
+        <div class="field"><label>File name (generated)</label><div class="fname">2026-0412_EV-03_20261202-125355.E01</div></div>
       </div>
     </div>
-    <div class="actions"><button class="btn ghost" type="button">${I('back')}Voltar</button><button class="btn primary" type="button">Revisar${I('arrow')}</button></div>
+    <div class="actions"><button class="btn ghost" type="button">${I('back')}Back</button><button class="btn primary" type="button">Review${I('arrow')}</button></div>
   </div>
   ${rail(SRC_RO,TGT_RW,BEAT_OK)}`},
 
-{ id:'revisao', code:'S5', grp:'Fluxo principal', name:'Revisão e início', state:['READY_TO_ACQUIRE'], reqs:['FR-016','SR-002','§8.2'],
-  notes:['Último ponto de parada: o resumo mostra de onde, para onde e quanto tempo deve levar.','O início exige pressionar e segurar por 1,5 s. Não há diálogo "tem certeza?".','Ao soltar antes do tempo, nada acontece. Ao completar, o daemon revalida integridade e proteção antes de abrir a origem.'],
+{ id:'review', code:'S5', grp:'Main flow', name:'Review and start', state:['READY_TO_ACQUIRE'], reqs:['FR-016','SR-002','§8.2'],
+  notes:['Last stop: the summary shows from where, to where and how long it should take.','Starting requires press and hold for 1.5 s. There is no "are you sure?" dialog.','Releasing early does nothing. On completion, the daemon re-verifies integrity and protection before opening the source.'],
   html:()=>`${topbar(4,{clock:'12:53'})}
   <div class="main">
-    <div class="hero"><div class="badge ok">${I('check')}</div><div><h1>Tudo pronto para a aquisição</h1><p>Confira o resumo. A leitura começa quando você segurar o botão.</p></div></div>
+    <div class="hero"><div class="badge ok">${I('check')}</div><div><h1>Ready to acquire</h1><p>Check the summary. Reading starts when you hold the button.</p></div></div>
     <div style="display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;gap:0">
-      <div class="panel" style="display:flex;flex-direction:column;gap:6px"><span class="ptag src" style="align-self:flex-start">SOURCE</span><div style="font-size:22px;font-weight:600">Samsung Portable SSD T7</div><div style="color:var(--d-muted)">500,1 GB · somente leitura</div></div>
+      <div class="panel" style="display:flex;flex-direction:column;gap:6px"><span class="ptag src" style="align-self:flex-start">SOURCE</span><div style="font-size:22px;font-weight:600">Samsung Portable SSD T7</div><div style="color:var(--d-muted)">500.1 GB · read-only</div></div>
       <div style="display:grid;place-items:center;color:var(--d-muted);font-size:34px">${I('arrow')}</div>
-      <div class="panel" style="display:flex;flex-direction:column;gap:6px"><span class="ptag tgt" style="align-self:flex-start">TARGET</span><div style="font-size:22px;font-weight:600">WD My Passport</div><div style="color:var(--d-muted)">exFAT · 1,82 TB livres</div></div>
+      <div class="panel" style="display:flex;flex-direction:column;gap:6px"><span class="ptag tgt" style="align-self:flex-start">TARGET</span><div style="font-size:22px;font-weight:600">WD My Passport</div><div style="color:var(--d-muted)">exFAT · 1.82 TB free</div></div>
     </div>
     <div class="panel">
       <dl class="kv" style="grid-template-columns:150px minmax(0,1fr) 150px minmax(0,1fr)">
-        <dt>Formato</dt><dd>E01 · compressão rápida</dd><dt>Caso</dt><dd>2026-0412 · EV-03</dd>
-        <dt>Hashes</dt><dd>SHA-256 + MD5</dd><dt>Operador</dt><dd>D. Oliveira</dd>
-        <dt>Tempo estimado</dt><dd>cerca de 2 h 05 min</dd><dt>Arquivo</dt><dd class="mono">2026-0412_EV-03_20261202-125355.E01</dd>
+        <dt>Format</dt><dd>E01 · fast compression</dd><dt>Case</dt><dd>2026-0412 · EV-03</dd>
+        <dt>Hashes</dt><dd>SHA-256 + MD5</dd><dt>Operator</dt><dd>D. Oliveira</dd>
+        <dt>Estimated time</dt><dd>about 2 h 05 min</dd><dt>File</dt><dd class="mono">2026-0412_EV-03_20261202-125355.E01</dd>
       </dl>
     </div>
-    <div class="actions"><button class="btn ghost" type="button">${I('back')}Voltar e editar</button>${holdBtn('primary','play','Segure para iniciar','1,5 s')}</div>
+    <div class="actions"><button class="btn ghost" type="button">${I('back')}Back to edit</button>${holdBtn('primary','play','Hold to start','1.5 s')}</div>
   </div>
   ${rail(SRC_RO,TGT_RW,BEAT_OK)}`},
 
-{ id:'aquisicao', code:'S6', grp:'Fluxo principal', name:'Aquisição em andamento', state:['ACQUIRING','VERIFYING','FINALIZING'], reqs:['FR-004','FR-010','FR-010A','FR-020','§12'],
-  notes:['O número grande é o que se lê de longe; o resto é para quem chega perto.','O painel "Proteção da origem" mostra a última verificação ao segundo. Se ela parar de atualizar, o operador percebe.','Os eventos recentes do log rolam no canto. Abortar exige segurar, como iniciar.'],
+{ id:'acquisition', code:'S6', grp:'Main flow', name:'Acquisition in progress', state:['ACQUIRING','VERIFYING','FINALIZING'], reqs:['FR-004','FR-010','FR-010A','FR-020','§12'],
+  notes:['The big number is readable from across the bench; the rest is for whoever comes closer.','The "Source protection" panel shows the last check to the second. If it stops updating, the operator notices.','Recent log events scroll in the corner. Aborting requires a hold, like starting.'],
   html:()=>`${topbar(5,{clock:'13:52',temp:61})}
   <div class="main" style="gap:16px">
     <div class="row grow">
       <div class="col grow" style="gap:14px">
-        <div class="phases"><span class="ph cur"><span class="b"></span>Leitura</span><span class="ph"><span class="b"></span>Verificação</span><span class="ph"><span class="b"></span>Finalização</span></div>
+        <div class="phases"><span class="ph cur"><span class="b"></span>Reading</span><span class="ph"><span class="b"></span>Verification</span><span class="ph"><span class="b"></span>Finalizing</span></div>
         <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
-          <div class="big">47,3<small>%</small></div>
-          <div style="text-align:right;color:var(--d-muted);font-size:18px;padding-bottom:8px">236,6 GB de 500,1 GB<br><span style="color:var(--d-text)">E01 · SSD T7 → My Passport</span></div>
+          <div class="big">47.3<small>%</small></div>
+          <div style="text-align:right;color:var(--d-muted);font-size:18px;padding-bottom:8px">236.6 GB of 500.1 GB<br><span style="color:var(--d-text)">E01 · SSD T7 → My Passport</span></div>
         </div>
         <div class="bar"><i style="width:47.3%"></i></div>
         <div class="stats">
-          <div class="stat"><span class="l">Velocidade</span><span class="n">68,1 <small>MB/s</small></span></div>
-          <div class="stat"><span class="l">Decorrido</span><span class="n">58:12</span></div>
-          <div class="stat"><span class="l">Restante</span><span class="n">~1 h 04</span></div>
-          <div class="stat"><span class="l">Setores ilegíveis</span><span class="n" style="color:var(--ok)">0</span></div>
+          <div class="stat"><span class="l">Speed</span><span class="n">68.1 <small>MB/s</small></span></div>
+          <div class="stat"><span class="l">Elapsed</span><span class="n">58:12</span></div>
+          <div class="stat"><span class="l">Remaining</span><span class="n">~1 h 04</span></div>
+          <div class="stat"><span class="l">Unreadable sectors</span><span class="n" style="color:var(--ok)">0</span></div>
         </div>
         <div class="panel" style="padding:12px 16px 6px">${spark()}</div>
       </div>
       <div class="col" style="width:420px;gap:14px">
         <div class="panel" style="gap:0">
-          <div class="cap" style="color:var(--source)">${I('lock')}Proteção da origem</div>
-          ${chk('ok','ro = 1 · disco','')}
-          ${chk('ok','ro = 1 · partições','1/1')}
-          ${chk('ok','Montada','não')}
-          ${chk('ok','Violação de escrita','nenhuma')}
-          ${chk('ok','Última verificação','13:52:07')}
-          ${chk('ok','Cadeia de auditoria','1.284 eventos')}
+          <div class="cap" style="color:var(--source)">${I('lock')}Source protection</div>
+          ${chk('ok','ro = 1 · disk','')}
+          ${chk('ok','ro = 1 · partitions','1/1')}
+          ${chk('ok','Mounted','no')}
+          ${chk('ok','Write violation','none')}
+          ${chk('ok','Last check','13:52:07')}
+          ${chk('ok','Audit chain','1,284 events')}
         </div>
         <div class="panel grow" style="padding:14px 16px;overflow:hidden">
-          <div class="cap">Eventos recentes</div>
+          <div class="cap">Recent events</div>
           <div class="feed">
             <div><span class="t">13:52:07</span><span class="in">INFO</span><span class="e">SOURCE_STATE_CHECK ro=1 parts=1/1</span></div>
-            <div><span class="t">13:52:04</span><span class="in">INFO</span><span class="e">ACQ_CHECKPOINT 45% 225,0 GB</span></div>
-            <div><span class="t">13:51:12</span><span class="in">INFO</span><span class="e">HEALTH_SAMPLE 61 °C sem throttling</span></div>
+            <div><span class="t">13:52:04</span><span class="in">INFO</span><span class="e">ACQ_CHECKPOINT 45% 225.0 GB</span></div>
+            <div><span class="t">13:51:12</span><span class="in">INFO</span><span class="e">HEALTH_SAMPLE 61 °C no throttling</span></div>
             <div><span class="t">13:51:07</span><span class="in">INFO</span><span class="e">SOURCE_STATE_SUMMARY 30/30 ok</span></div>
           </div>
         </div>
       </div>
     </div>
-    <div class="actions"><span class="hint">${I('chain')}Hash SHA-256 calculado durante a leitura</span>${holdBtn('danger','stop','Segure para abortar','1,5 s')}</div>
+    <div class="actions"><span class="hint">${I('chain')}SHA-256 computed while reading</span>${holdBtn('danger','stop','Hold to abort','1.5 s')}</div>
   </div>
-  ${rail(SRC_RO,{...TGT_RW,t2:'gravando · 147,2 GB escritos'},BEAT_OK)}`},
+  ${rail(SRC_RO,{...TGT_RW,t2:'writing · 147.2 GB written'},BEAT_OK)}`},
 
-{ id:'concluido', code:'S7', grp:'Fluxo principal', name:'Aquisição concluída', state:['COMPLETED','EJECTED'], reqs:['FR-009','FR-009A','FR-011','FR-012','§15.3'],
-  notes:['O resultado da verificação é o título da tela, não um item da lista.','Hashes em grupos de 4 caracteres; os 16 primeiros ficam coloridos para anotação rápida no formulário em papel.','O hash final do log é ancorado aqui (§15.3). "Ejetar destino" vem antes de "Nova sessão".'],
+{ id:'complete', code:'S7', grp:'Main flow', name:'Acquisition complete', state:['COMPLETED','EJECTED'], reqs:['FR-009','FR-009A','FR-011','FR-012','§15.3'],
+  notes:['The verification result is the screen title, not a list item.','Hashes in groups of 4 characters; the first 16 are colored for quick copying onto the paper form.','The final log hash is anchored here (§15.3). "Eject target" comes before "New session".'],
   html:()=>`${topbar(6,{clock:'14:58'})}
   <div class="main" style="gap:16px">
-    <div class="hero"><div class="badge ok">${I('check')}</div><div><h1>Imagem gravada e verificada</h1><p>O hash da imagem no destino é igual ao calculado na leitura da origem.</p></div></div>
+    <div class="hero"><div class="badge ok">${I('check')}</div><div><h1>Image written and verified</h1><p>The hash of the image on the target matches the hash computed while reading the source.</p></div></div>
     <div class="row grow">
       <div class="col grow" style="gap:14px">
         <div class="panel">
@@ -608,111 +608,111 @@ const SCREENS = [
           <div class="cap" style="margin-top:12px">MD5</div>${hashGroups(MD5)}
         </div>
         <div class="panel">
-          <div class="cap" style="color:var(--source)">${I('file')}Hash final do log de auditoria · 3.912 eventos</div>${hashGroups(LOGH,'log')}
+          <div class="cap" style="color:var(--source)">${I('file')}Final audit log hash · 3,912 events</div>${hashGroups(LOGH,'log')}
         </div>
       </div>
       <div class="panel col" style="width:430px;gap:10px">
-        <div class="cap">Resumo</div>
+        <div class="cap">Summary</div>
         <dl class="kv" style="grid-template-columns:130px minmax(0,1fr);font-size:16px">
-          <dt>Arquivo</dt><dd class="mono" style="font-size:14px">2026-0412_EV-03_20261202-125355.E01</dd>
-          <dt>Imagem</dt><dd>312,4 GB em 146 segmentos</dd>
-          <dt>Duração</dt><dd>2 h 03 min · 67,8 MB/s</dd>
-          <dt>Ilegíveis</dt><dd>0 setores</dd>
-          <dt>Verificação</dt><dd><span class="pill ok">${I('check')}ewfverify igual</span></dd>
-          <dt>Origem</dt><dd>RO a sessão toda · 0 violações</dd>
+          <dt>File</dt><dd class="mono" style="font-size:14px">2026-0412_EV-03_20261202-125355.E01</dd>
+          <dt>Image</dt><dd>312.4 GB in 146 segments</dd>
+          <dt>Duration</dt><dd>2 h 03 min · 67.8 MB/s</dd>
+          <dt>Unreadable</dt><dd>0 sectors</dd>
+          <dt>Verification</dt><dd><span class="pill ok">${I('check')}ewfverify match</span></dd>
+          <dt>Source</dt><dd>RO all session · 0 violations</dd>
         </dl>
       </div>
     </div>
-    <div class="actions"><button class="btn ghost" type="button">Nova sessão</button><button class="btn primary" type="button">${I('eject')}Ejetar destino</button></div>
+    <div class="actions"><button class="btn ghost" type="button">New session</button><button class="btn primary" type="button">${I('eject')}Eject target</button></div>
   </div>
-  ${rail(SRC_RO,{...TGT_RW,t2:'relatório e log gravados'},{txt:'Sessão fechada<br>auditoria íntegra'})}`},
+  ${rail(SRC_RO,{...TGT_RW,t2:'report and log written'},{txt:'Session closed<br>audit chain intact'})}`},
 
-{ id:'falha-protecao', code:'X1', grp:'Exceções', name:'Falha de proteção', state:['PROTECTION_FAULT','SESSION_COMPROMISED'], reqs:['§8.3 R-5','§10.3 (v0.1.5)','SR-002'],
-  notes:['A tela inteira muda de cor: não pode passar despercebida do outro lado da bancada.','Três blocos: o que foi detectado, o que o sistema já fez e o que o operador deve fazer.','Não existe "continuar". Só reconhecer (segurando) e começar de novo.'],
+{ id:'protection-fault', code:'X1', grp:'Exceptions', name:'Protection fault', state:['PROTECTION_FAULT','SESSION_COMPROMISED'], reqs:['§8.3 R-5','§10.3 (v0.1.5)','SR-002'],
+  notes:['The whole screen changes color so it cannot be missed from across the bench.','Three blocks: what was detected, what the system already did, and what the operator must do.','There is no "continue". Only acknowledge (by holding) and start over.'],
   html:()=>`${topbar(5,{clock:'13:52',temp:61})}
   <div class="main">
-    <div class="alarm">${I('shieldx')}<div><h1>Falha de proteção da origem</h1><p>13:52:41 · a partição sda1 foi montada com escrita por um processo externo. Sessão comprometida.</p></div></div>
+    <div class="alarm">${I('shieldx')}<div><h1>Source protection fault</h1><p>13:52:41 · partition sda1 was mounted read-write by an external process. Session compromised.</p></div></div>
     <div class="row grow">
       <div class="panel col grow" style="gap:0">
-        <div class="cap">O sistema já fez</div>
-        ${chk('ok','Aquisição interrompida','em 47,3%')}
-        ${chk('ok','Imagem parcial marcada','.INCOMPLETA')}
-        ${chk('ok','Destino sincronizado e desmontado','')}
-        ${chk('ok','Log preservado','evento #1.291 CRITICAL')}
-        ${chk('ok','Relatório parcial gerado','interno + destino')}
+        <div class="cap">The system already</div>
+        ${chk('ok','Stopped the acquisition','at 47.3%')}
+        ${chk('ok','Marked the partial image','.INCOMPLETE')}
+        ${chk('ok','Synced and unmounted the target','')}
+        ${chk('ok','Preserved the log','event #1,291 CRITICAL')}
+        ${chk('ok','Wrote a partial report','internal + target')}
       </div>
       <div class="panel col" style="width:520px;gap:14px">
-        <div class="cap">O que fazer agora</div>
+        <div class="cap">What to do now</div>
         <ol class="ol">
-          <li>Não use a imagem parcial como evidência.</li>
-          <li>Remova a origem e anote o horário do evento no formulário do caso.</li>
-          <li>Segure "Reconhecer" para registrar e voltar à verificação do sistema.</li>
+          <li>Do not use the partial image as evidence.</li>
+          <li>Remove the source and write the event time on the case form.</li>
+          <li>Hold "Acknowledge" to record it and return to the system check.</li>
         </ol>
         <div class="mono" style="color:var(--d-muted);font-size:14px">SESSION_COMPROMISED · SOURCE_MOUNT_DETECTED · sda1 rw</div>
       </div>
     </div>
-    <div class="actions"><span></span>${holdBtn('danger','check','Segure para reconhecer','1,5 s')}</div>
+    <div class="actions"><span></span>${holdBtn('danger','check','Hold to acknowledge','1.5 s')}</div>
   </div>
-  ${rail({cls:'fault',t1:'Samsung T7 · 500,1 GB',t2:'/dev/sda1 montada rw',pill:`<span class="pill fault">${I('alert')}VIOLAÇÃO</span>`},{t1:'WD My Passport · 2,0 TB',t2:'desmontado',pill:`<span class="pill mute">${I('lock')}RO</span>`},{cls:'bad',txt:'Proteção violada<br>às 13:52:41'})}`,
+  ${rail({cls:'fault',t1:'Samsung T7 · 500.1 GB',t2:'/dev/sda1 mounted rw',pill:`<span class="pill fault">${I('alert')}VIOLATION</span>`},{t1:'WD My Passport · 2.0 TB',t2:'unmounted',pill:`<span class="pill mute">${I('lock')}RO</span>`},{cls:'bad',txt:'Protection violated<br>at 13:52:41'})}`,
   faulted:true},
 
-{ id:'nao-confiavel', code:'X2', grp:'Exceções', name:'Software não confiável', state:['UNTRUSTED'], reqs:['FR-013','FR-014','SR-007','SR-008'],
-  notes:['As etapas ficam apagadas: nada do fluxo está disponível.','O diagnóstico mostra qual arquivo divergiu e os dois hashes, para quem vai reinstalar.','A instrução de correção é o comando exato, já que só o administrador pode resolver.'],
+{ id:'untrusted', code:'X2', grp:'Exceptions', name:'Untrusted software', state:['UNTRUSTED'], reqs:['FR-013','FR-014','SR-007','SR-008'],
+  notes:['The steps are dimmed: nothing in the flow is available.','The diagnostics show which file differs and both hashes, for whoever reinstalls.','The fix is the exact command, since only the administrator can resolve it.'],
   html:()=>`${topbar(1,{off:true,untrusted:true,clock:'08:02'})}
   <div class="main">
-    <div class="hero"><div class="badge fault">${I('shieldx')}</div><div><h1>Software não confiável · aquisição desativada</h1><p>Um arquivo protegido não confere com a release assinada.</p></div></div>
+    <div class="hero"><div class="badge fault">${I('shieldx')}</div><div><h1>Untrusted software · acquisition disabled</h1><p>A protected file does not match the signed release.</p></div></div>
     <div class="row grow">
       <div class="panel col grow" style="gap:0">
-        <div class="cap">${I('shield')}Verificação de integridade</div>
-        ${chk('ok','Assinatura do manifesto','Ed25519 válida')}
-        ${chk('fault','Arquivos protegidos','213/214')}
-        ${chk('ok','Selo do dispositivo','válido')}
+        <div class="cap">${I('shield')}Integrity check</div>
+        ${chk('ok','Manifest signature','Ed25519 valid')}
+        ${chk('fault','Protected files','213/214')}
+        ${chk('ok','Device seal','valid')}
         <div style="margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--d-bg);display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:14px;overflow-wrap:anywhere">
           <span style="color:var(--d-text)">/opt/fieldimager/fieldimager/protection/policy.py</span>
-          <span style="color:var(--d-muted)">esperado&nbsp; 3f9a 0c27 d14e 8b65 …</span>
-          <span style="color:var(--fault)">encontrado b71c 44e0 9a2f 1d83 …</span>
+          <span style="color:var(--d-muted)">expected 3f9a 0c27 d14e 8b65 …</span>
+          <span style="color:var(--fault)">found&nbsp;&nbsp;&nbsp; b71c 44e0 9a2f 1d83 …</span>
         </div>
       </div>
       <div class="panel col" style="width:470px;gap:14px">
-        <div class="cap">Como resolver</div>
-        <p style="margin:0;font-size:18px">Chame o administrador. A reinstalação da release assinada restaura os arquivos:</p>
+        <div class="cap">How to fix</div>
+        <p style="margin:0;font-size:18px">Call the administrator. Reinstalling the signed release restores the files:</p>
         <div class="fname" style="font-size:16px">sudo fieldimager-update v1.0.0</div>
-        <p style="margin:0;color:var(--d-muted);font-size:15px">Evento INTEGRITY_FAILURE registrado no log interno.</p>
+        <p style="margin:0;color:var(--d-muted);font-size:15px">INTEGRITY_FAILURE event recorded in the internal log.</p>
       </div>
     </div>
   </div>
-  ${rail({cls:'empty',t1:'Bloqueada',t2:'RO aplicado a todo storage',pill:`<span class="pill mute">${I('lock')}RO</span>`},{cls:'empty',t1:'Bloqueado',t2:'escrita indisponível',pill:`<span class="pill mute">${I('lock')}RO</span>`},{cls:'bad',txt:'Estado UNTRUSTED'})}`},
+  ${rail({cls:'empty',t1:'Blocked',t2:'RO applied to all storage',pill:`<span class="pill mute">${I('lock')}RO</span>`},{cls:'empty',t1:'Blocked',t2:'writing unavailable',pill:`<span class="pill mute">${I('lock')}RO</span>`},{cls:'bad',txt:'State UNTRUSTED'})}`},
 
-{ id:'calibracao', code:'A1', grp:'Administração', name:'Calibração das portas', state:['ADMIN'], reqs:['FR-001A','FR-001B','SR-016'],
-  notes:['Assistente em três passos, aberto por toque longo no logotipo e PIN.','A porta já capturada mostra o ID_PATH e a velocidade do link; portas USB 2 geram aviso.','Salvar gera o evento PORTS_CALIBRATED e um novo selo do dispositivo.'],
+{ id:'calibration', code:'A1', grp:'Admin', name:'Port calibration', state:['ADMIN'], reqs:['FR-001A','FR-001B','SR-016'],
+  notes:['Three-step wizard, opened by a long press on the logo plus the admin PIN.','The captured port shows its ID_PATH and link speed; USB 2-only ports raise a warning.','Saving emits PORTS_CALIBRATED and creates a new device seal.'],
   html:()=>`${topbar(1,{admin:true,clock:'09:14'})}
   <div class="main">
     <div style="display:flex;gap:10px">
-      <span class="pill ok">${I('check')}1 · SOURCE</span><span class="pill" style="background:var(--action-t);color:var(--action)">2 · TARGET</span><span class="pill mute">3 · Salvar</span>
+      <span class="pill ok">${I('check')}1 · SOURCE</span><span class="pill" style="background:var(--action-t);color:var(--action)">2 · TARGET</span><span class="pill mute">3 · Save</span>
     </div>
     <div class="row grow">
       <div class="col" style="width:560px">
-        <div class="hero"><div class="badge tgt">${I('usb')}</div><div><h1>Conecte um pendrive na porta TARGET</h1><p>A porta da <b>direita</b> do painel. Qualquer pendrive serve; ele fica em somente leitura.</p></div></div>
+        <div class="hero"><div class="badge tgt">${I('usb')}</div><div><h1>Plug a USB stick into the TARGET port</h1><p>The port on the <b>right</b> of the panel. Any stick works; it stays read-only.</p></div></div>
         <div class="panel" style="padding:18px">${panelArt('tgt')}</div>
       </div>
       <div class="col grow">
         <div class="panel col" style="gap:8px">
-          <div class="cap" style="color:var(--source)">${I('check')}SOURCE capturada</div>
+          <div class="cap" style="color:var(--source)">${I('check')}SOURCE captured</div>
           <dl class="kv" style="grid-template-columns:120px minmax(0,1fr)">
             <dt>ID_PATH</dt><dd class="mono">platform-xhci-hcd.0-usb-0:1:1.0</dd>
-            <dt>Controlador</dt><dd class="mono">xhci-hcd.0 · usb2/2-1</dd>
+            <dt>Controller</dt><dd class="mono">xhci-hcd.0 · usb2/2-1</dd>
             <dt>Link</dt><dd>USB 3 · 5 Gbps</dd>
           </dl>
         </div>
         <div class="panel col" style="gap:8px;box-shadow:inset 0 0 0 2px var(--target);border-color:transparent">
           <div class="cap" style="color:var(--target)">${I('clock')}TARGET</div>
-          <p style="margin:0;font-size:18px;color:var(--d-muted)">Aguardando dispositivo… A porta precisa ser diferente da SOURCE e, de preferência, ficar no outro controlador USB 3.</p>
+          <p style="margin:0;font-size:18px;color:var(--d-muted)">Waiting for a device… The port must differ from SOURCE and should be on the other USB 3 controller.</p>
         </div>
       </div>
     </div>
-    <div class="actions"><button class="btn ghost" type="button">Cancelar calibração</button><button class="btn dis" type="button" disabled>Capturar TARGET${I('arrow')}</button></div>
+    <div class="actions"><button class="btn ghost" type="button">Cancel calibration</button><button class="btn dis" type="button" disabled>Capture TARGET${I('arrow')}</button></div>
   </div>
-  ${rail({cls:'empty',t1:'Calibrada nesta sessão',t2:'platform-xhci-hcd.0-usb-0:1:1.0',pill:`<span class="pill ok">${I('check')}OK</span>`},{cls:'empty',t1:'Aguardando pendrive',t2:'porta direita do painel',pill:'<span class="pill mute">vazia</span>'},{cls:'off',txt:'Modo administrador'})}`},
+  ${rail({cls:'empty',t1:'Calibrated this session',t2:'platform-xhci-hcd.0-usb-0:1:1.0',pill:`<span class="pill ok">${I('check')}OK</span>`},{cls:'empty',t1:'Waiting for USB stick',t2:'right port on the panel',pill:'<span class="pill mute">empty</span>'},{cls:'off',txt:'Admin mode'})}`},
 ];
 
 /* ---------- render ---------- */
@@ -731,19 +731,19 @@ new ResizeObserver(fit).observe(stage);
 
 function show(id){
   const s = SCREENS.find(x=>x.id===id) || SCREENS[0];
-  stage.innerHTML = `<div class="scr${s.faulted?' faulted':''}" role="img" aria-label="Tela ${s.code}: ${s.name}">${s.html()}<div class="toast" id="toast"></div></div>`;
+  stage.innerHTML = `<div class="scr${s.faulted?' faulted':''}" role="img" aria-label="Screen ${s.code}: ${s.name}">${s.html()}<div class="toast" id="toast"></div></div>`;
   fit();
   nav.querySelectorAll('a').forEach(a=>{ if(a.dataset.id===s.id) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   notes.innerHTML = `<div class="card"><h2>${s.code} · ${s.name}</h2><ul>${s.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>
-    <div class="card"><div class="k" style="margin-top:0">Estados da sessão</div><div class="meta">${s.state.map(x=>`<code>${x}</code>`).join('')}</div>
-    <div class="k">Requisitos na SDD v1.0</div><div class="meta">${s.reqs.map(x=>`<code>${x}</code>`).join('')}</div></div>`;
+    <div class="card"><div class="k" style="margin-top:0">Session states</div><div class="meta">${s.state.map(x=>`<code>${x}</code>`).join('')}</div>
+    <div class="k">Requirements in SDD v1.0</div><div class="meta">${s.reqs.map(x=>`<code>${x}</code>`).join('')}</div></div>`;
   bindHold();
 }
 function bindHold(){
   stage.querySelectorAll('[data-hold]').forEach(b=>{
     let t=null;
     const start=e=>{ e.preventDefault(); b.classList.remove('done'); b.classList.add('holding');
-      t=setTimeout(()=>{ b.classList.remove('holding'); b.classList.add('done'); toast('Confirmado. No aparelho, esta ação seria enviada ao daemon.'); }, 1500); };
+      t=setTimeout(()=>{ b.classList.remove('holding'); b.classList.add('done'); toast('Confirmed. On the device, this action would be sent to the daemon.'); }, 1500); };
     const stop=()=>{ if(t){clearTimeout(t); t=null;} b.classList.remove('holding'); };
     b.addEventListener('pointerdown',start); b.addEventListener('pointerup',stop); b.addEventListener('pointerleave',stop); b.addEventListener('pointercancel',stop);
     b.addEventListener('keydown',e=>{ if((e.key===' '||e.key==='Enter') && !e.repeat) start(e); });
